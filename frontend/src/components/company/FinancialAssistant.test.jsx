@@ -13,7 +13,7 @@ const response={...meta,status:'available',generation_mode:'local_ai_evidence_ro
 const lesson={id:'liquidity',title:'Entender la liquidez',explanation:'Recursos frente a obligaciones.',example:'Ejemplo ilustrativo: empresa ficticia.',
  question:'¿Todo está en efectivo?',options:['Sí.','No.']}
 beforeEach(()=>{vi.resetAllMocks();assistantRepository.read.mockResolvedValue(meta);assistantRepository.send.mockResolvedValue(response)})
-afterEach(cleanup)
+afterEach(()=>{cleanup();vi.restoreAllMocks()})
 const mount=props=>render(<FinancialAssistant a="MSFT" year={2024} initialMode="summary" {...props}/> )
 const tools=async()=>{await screen.findByRole('navigation',{name:'Herramientas del asistente'})}
 const questions=async()=>{await screen.findByRole('button',{name:'Preguntar',exact:true});fireEvent.click(screen.getByRole('button',{name:'Preguntar',exact:true}))}
@@ -92,15 +92,50 @@ it('el asistente comparativo conserva ambas empresas y se carga solo al abrirlo'
  expect(assistantRepository.read.mock.lastCall[0]).toEqual({a:'MSFT',b:'AAPL',year:2024})
  expect(screen.queryByRole('button',{name:'Cambios entre años'})).toBeNull()
 })
-it('un acceso contextual envía una sola pregunta y no la repite después de reiniciar',async()=>{
+it('un acceso contextual prepara la pregunta sin gastar una consulta hasta pulsar Enviar',async()=>{
  mount({initialMode:'question',initialQuestion:'¿Qué significa su Altman-Z?'})
- await waitFor(()=>expect(assistantRepository.send).toHaveBeenCalledTimes(1))
- await waitFor(()=>expect(screen.getByLabelText('Tu pregunta').disabled).toBe(false))
+ const input=await screen.findByLabelText('Tu pregunta')
+ expect(input.value).toBe('¿Qué significa su Altman-Z?')
+ expect(assistantRepository.send).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ await waitFor(()=>expect(input.disabled).toBe(false))
+ expect(assistantRepository.send).toHaveBeenCalledTimes(1)
  expect(assistantRepository.send.mock.lastCall[1].question).toBe('¿Qué significa su Altman-Z?')
  expect(screen.getByRole('navigation',{name:'Herramientas del asistente'})).toBeTruthy()
  fireEvent.click(screen.getByRole('button',{name:'Reiniciar conversación'}))
  await act(async()=>{})
  expect(assistantRepository.send).toHaveBeenCalledTimes(1)
+})
+
+it('abre una respuesta nueva por el principio sin llevar al usuario a su última línea',async()=>{
+ let finish
+ assistantRepository.send.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ const input=await screen.findByLabelText('Tu pregunta'),log=screen.getByRole('log')
+ Object.defineProperty(log,'scrollHeight',{configurable:true,value:1500})
+ Object.defineProperty(log,'clientHeight',{configurable:true,value:300})
+ vi.spyOn(Element.prototype,'getBoundingClientRect').mockImplementation(function(){
+  return {top:this.classList.contains('assistant-answer') ? 800-log.scrollTop : 100}
+ })
+ fireEvent.change(input,{target:{value:'Explícame las cifras'}})
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ await act(async()=>finish(response))
+ expect(log.scrollTop).toBe(692)
+ expect(log.scrollTop).toBeLessThan(log.scrollHeight-log.clientHeight)
+})
+
+it('conserva la posición si el usuario revisa mensajes anteriores durante la espera',async()=>{
+ let finish
+ assistantRepository.send.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ const input=await screen.findByLabelText('Tu pregunta'),log=screen.getByRole('log')
+ Object.defineProperty(log,'scrollHeight',{configurable:true,value:1500})
+ Object.defineProperty(log,'clientHeight',{configurable:true,value:300})
+ fireEvent.change(input,{target:{value:'Una pregunta nueva'}})
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ fireEvent.scroll(log,{target:{scrollTop:120}})
+ await act(async()=>finish(response))
+ expect(log.scrollTop).toBe(120)
 })
 
 it('abre el chat y responde a un saludo sin mostrar tarjetas financieras ni imágenes',async()=>{

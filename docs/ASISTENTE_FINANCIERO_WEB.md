@@ -104,6 +104,12 @@ En la comprobación de conexión del 29 de noviembre de 2026, Open WebUI no resp
 
 ## Límites de interpretación
 
+### Lectura y envío del chat · 30 de noviembre de 2026
+
+Los accesos contextuales preparan la pregunta como borrador: abrir el asistente no la envía ni consume consultas. El usuario puede editarla y pulsar Enviar. Una respuesta nueva se sitúa por su comienzo, en vez de desplazar el historial hasta sus fuentes finales; si el usuario está leyendo mensajes anteriores durante la espera, se conserva su posición. En pantallas estrechas las cuatro herramientas comparten una fila y Reiniciar está junto al formulario, dejando más espacio a la conversación.
+
+La comprobación del chat y su lanzador aprobó 17 pruebas; la compilación de la web también pasó. Se comprobó una generación nueva con Qwen conectado y otra pregunta nueva desde el navegador. Abrir el chat conservó el saldo de la cuenta QA, enviar una nueva respuesta válida descontó una consulta y el comienzo de la respuesta quedó visible en una conversación de 287 píxeles de alto. Las capturas y la lectura de posición se guardaron fuera de Git, en `../output/chat-reading-fix/`. Esta comprobación valida el flujo de lectura y envío; no certifica cada matiz financiero del texto del modelo.
+
 - No es un chat de propósito general ni consulta noticias o precios en vivo.
 - Una interpretación académica no acredita solvencia ni permite recomendar una inversión.
 - Los cambios numéricos no demuestran sus causas; los periodos incompatibles no producen diferencias.
