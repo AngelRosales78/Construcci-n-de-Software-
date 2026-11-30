@@ -14,6 +14,10 @@ from django.utils import timezone
 from rest_framework.exceptions import APIException
 from .models import PaymentOrder, AccountPlan, User, SubscriptionTransaction
 
+# This fictional address completed the hosted test checkout successfully.
+# Never use a person's email as the default in the test environment.
+TEST_CHECKOUT_EMAIL = 'test_payer_123456789@testuser.com'
+
 class PaymentUnavailable(APIException):
     status_code = 503
     default_detail = 'El pago de prueba no está disponible. Revisa la configuración e inténtalo de nuevo.'
@@ -46,7 +50,7 @@ def setup_status():
         'vendedor de prueba': bool(re.fullmatch(r'[0-9]{1,40}',settings.MERCADOPAGO_TEST_SELLER_ID)),
         'credencial del vendedor': bool(settings.MERCADOPAGO_ACCESS_TOKEN),
         'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
-        'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'[^@\s]+@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
+        'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'test_payer_[0-9]{1,10}@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
         'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
         'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
             urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
@@ -100,7 +104,26 @@ def checkout_link(value,order_id):
 def active_pro(account):
     return account.plan=='pro' and account.active and (account.expires_at is None or account.expires_at>timezone.now())
 
+def verify_callback_connection():
+    """Do not start another checkout with an expired temporary return address."""
+    require_setup()
+    expected = settings.FRONTEND_URL.rstrip('/') + '/profile/subscription'
+    request = Request(settings.MERCADOPAGO_RETURN_URL, method='GET')
+    try:
+        response = build_opener(NoRedirect()).open(request, timeout=4)
+        response.close()
+    except HTTPError as error:
+        # A healthy gateway returns a fixed redirect, without following it.
+        healthy = error.code == 302 and error.headers.get('Location') == expected
+        error.close()
+        if healthy:
+            return
+    except (URLError, OSError, ValueError):
+        pass
+    raise PaymentUnavailable('La conexión temporal de pagos no está disponible. Restablécela antes de iniciar otra compra de prueba.')
+
 def create_checkout(user,request_id):
+    verify_callback_connection()
     seller=verify_seller()  # Never POST before proving the seller is a test account.
     with transaction.atomic():
         owner=User.objects.select_for_update().get(pk=user.pk)
@@ -123,13 +146,10 @@ def create_checkout(user,request_id):
                 'type':'online','processing_mode':'manual','capture_mode':'automatic_async',
                 'external_reference':str(order.id),'total_amount':str(order.amount),
                 'expiration_time':'P1D',
+                'payer': {'email': settings.MERCADOPAGO_TEST_BUYER_EMAIL or TEST_CHECKOUT_EMAIL},
                 'items':[{'title':'Acceso Pro por '+str(order.duration_days)+' días','quantity':1,'unit_price':str(order.amount)}],
                 'config':{'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}},
             }
-            # Orders accepts guest checkout without a pre-created test buyer.
-            # Only include an optional, explicitly configured fictional email.
-            if settings.MERCADOPAGO_TEST_BUYER_EMAIL:
-                order.checkout_payload['payer']={'email':settings.MERCADOPAGO_TEST_BUYER_EMAIL}
             order.save(update_fields=['checkout_payload'])
     result=request_api('POST','/v1/orders',order.checkout_payload,key=order.id)
     identifier=result.get('id')
@@ -226,6 +246,8 @@ def reconcile(order_id):
             pass
         elif status in ('failed','canceled'):
             locked.status='declined' if status=='failed' else 'cancelled'
+        elif status == 'created':
+            locked.status='ready'
         else:
             locked.status='review' if paid else 'pending'
         locked.save(update_fields=['receipt','status','updated_at'])

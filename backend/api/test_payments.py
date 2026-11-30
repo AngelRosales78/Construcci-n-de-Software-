@@ -4,12 +4,15 @@ import hmac
 from decimal import Decimal
 from uuid import uuid4
 from unittest.mock import Mock
+from urllib.error import HTTPError, URLError
 import pytest
 from django.core.cache import cache
 from django.utils import timezone
 from rest_framework.test import APIClient
 from api.models import User, PaymentOrder, AccountPlan, SubscriptionTransaction
 from api import payments
+
+CALLBACK_CHECK = payments.verify_callback_connection
 
 pytestmark=pytest.mark.django_db
 ROOT='/api/v1/user/subscription/'
@@ -21,7 +24,7 @@ def setup(settings,monkeypatch):
     settings.MERCADOPAGO_ACCESS_TOKEN='APP_USR-not-a-real-token'
     settings.MERCADOPAGO_WEBHOOK_SECRET='unit-test-signing-secret-only'
     settings.MERCADOPAGO_TEST_SELLER_ID='123456'
-    settings.MERCADOPAGO_TEST_BUYER_EMAIL='test_user_buyer@testuser.com'
+    settings.MERCADOPAGO_TEST_BUYER_EMAIL='test_payer_123456789@testuser.com'
     settings.MERCADOPAGO_RETURN_URL='https://app.example.test/profile/subscription'
     settings.MERCADOPAGO_WEBHOOK_URL='https://api.example.test'+HOOK
     settings.SIMULATED_PRO_PRICE='9.90';settings.SIMULATED_PRO_CURRENCY='PEN';settings.SIMULATED_PRO_DAYS=30
@@ -43,6 +46,7 @@ def setup(settings,monkeypatch):
                 status_detail='created',checkout_url='https://www.mercadopago.com.pe/checkout/v1/redirect?order_id=ORDTST01PAYMENT')
         return copy.deepcopy(provider['order'])
     monkeypatch.setattr(payments,'request_api',fake)
+    monkeypatch.setattr(payments,'verify_callback_connection',lambda: None)
     return client,user,provider,calls
 
 def start(client,key=None):
@@ -106,13 +110,55 @@ def test_non_test_seller_is_rejected_before_order_creation(setup):
     assert response.status_code==503 and not PaymentOrder.objects.exists()
     assert not any(method=='POST' for method,*_ in calls)
 
-def test_guest_checkout_does_not_require_a_test_buyer(setup,settings):
+def test_guest_checkout_prefills_verified_fictional_email_without_buyer_account(setup,settings):
     client,user,provider,calls=setup
     settings.MERCADOPAGO_TEST_BUYER_EMAIL=''
     result=start(client)
     assert result.status_code==201
     payload=next(call[2] for call in calls if call[0]=='POST')
-    assert 'payer' not in payload
+    assert payload['payer']=={'email':'test_payer_123456789@testuser.com'}
+
+@pytest.mark.parametrize('email',['personal@example.com','comprador_findscore@testuser.com'])
+def test_invalid_test_buyer_is_not_sent_to_provider(setup,settings,email):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_TEST_BUYER_EMAIL=email
+    assert start(client).status_code==503
+    assert not calls
+
+def test_disconnected_return_prevents_a_new_order(setup,monkeypatch):
+    client,user,provider,calls=setup
+    def disconnected():
+        raise payments.PaymentUnavailable('Conexion no disponible')
+    monkeypatch.setattr(payments,'verify_callback_connection',disconnected)
+    assert start(client).status_code==503
+    assert not calls and not PaymentOrder.objects.exists()
+
+def test_created_order_stays_ready_instead_of_claiming_payment_pending(setup):
+    client,user,provider,calls=setup
+    response=start(client)
+    checked=client.post(ROOT+'payment-orders/'+response.data['payment']['id']+'/',{},format='json')
+    assert checked.data['payment']['status']=='ready'
+    assert checked.data['subscription']['effective_plan']=='free'
+
+def test_callback_health_accepts_only_the_fixed_return_without_following_it(setup,settings,monkeypatch):
+    expected=settings.FRONTEND_URL.rstrip('/')+'/profile/subscription'
+    opener=Mock()
+    opener.open.side_effect=HTTPError(settings.MERCADOPAGO_RETURN_URL,302,'Found',{'Location':expected},None)
+    factory=Mock(return_value=opener)
+    monkeypatch.setattr(payments,'build_opener',factory)
+    CALLBACK_CHECK()
+    assert isinstance(factory.call_args.args[0],payments.NoRedirect)
+    request=opener.open.call_args.args[0]
+    assert request.get_method()=='GET' and request.get_header('Authorization') is None
+
+@pytest.mark.parametrize('result',['dns','unrelated_redirect','unexpected_page','server_error'])
+def test_callback_health_blocks_broken_or_unrelated_destinations(setup,settings,monkeypatch,result):
+    opener=Mock()
+    if result=='dns':opener.open.side_effect=URLError('No DNS')
+    elif result=='unrelated_redirect':opener.open.side_effect=HTTPError(settings.MERCADOPAGO_RETURN_URL,302,'Found',{'Location':'https://unrelated.example'},None)
+    elif result=='server_error':opener.open.side_effect=HTTPError(settings.MERCADOPAGO_RETURN_URL,502,'Bad gateway',{},None)
+    monkeypatch.setattr(payments,'build_opener',Mock(return_value=opener))
+    with pytest.raises(payments.PaymentUnavailable):CALLBACK_CHECK()
 
 def test_real_buyer_email_is_not_sent_to_test_checkout(setup,settings):
     client,user,provider,calls=setup

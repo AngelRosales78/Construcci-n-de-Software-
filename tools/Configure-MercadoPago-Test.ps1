@@ -7,7 +7,7 @@ $mpPython=Join-Path $mpProject 'validation_env/Scripts/python.exe'
 Write-Host 'Conectar Mercado Pago SOLO en modo de prueba. No se crean pagos durante esta configuración.'
 $mpSellerId=$SellerId
 if (!$mpSellerId) {$mpSellerId=Read-Host 'ID del vendedor de prueba'}
-$mpBuyerEmail=''
+$mpBuyerEmail='test_payer_123456789@testuser.com'
 $mpPublicBase=$PublicBase
 if (!$mpPublicBase) {$mpPublicBase=Read-Host 'Dirección HTTPS pública de las notificaciones (sin ruta)'}
 $mpPublicBase=$mpPublicBase.TrimEnd('/')

@@ -17,7 +17,7 @@ REPO = Path(__file__).resolve().parents[1]
 RUNTIME = REPO.parent / 'presentation_runtime_sprint3'
 sys.path.insert(0, str(REPO / 'backend'))
 sys.path.insert(0, str(RUNTIME))
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'sprint3_settings')
+os.environ['DJANGO_SETTINGS_MODULE'] = os.environ.get('DJANGO_SETTINGS_MODULE') or 'sprint3_settings'
 import django
 django.setup()
 from api.payments import setup_status, verify_seller
@@ -42,15 +42,17 @@ def call(path, data=None, access=None):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--create-checkout', action='store_true')
+    parser.add_argument('--refresh-order', action='store_true')
     args = parser.parse_args()
     assert setup_status()['ready'], 'Configuracion de prueba incompleta'
     verify_seller()
     report = {'test_mode': True, 'seller_verified': True}
-    if args.create_checkout:
+    if args.create_checkout or args.refresh_order:
         credentials_file = RUNTIME / 'payment-review-account.json'
         if credentials_file.exists():
             credentials = json.loads(credentials_file.read_text(encoding='utf-8'))
         else:
+            assert args.create_checkout, 'Primero debe existir una cuenta de recorrido'
             username = 'findscore_recorrido_' + uuid4().hex[:8]
             password = secrets.token_urlsafe(26) + 'aA1!'
             # No personal email: the test cannot send a receipt to a real person.
@@ -65,12 +67,18 @@ if __name__ == '__main__':
         if state_file.exists():
             state = json.loads(state_file.read_text(encoding='utf-8'))
         else:
+            assert args.create_checkout, 'Primero debe existir una orden de prueba'
             state = {'request_id': str(uuid4())}
             state_file.write_text(json.dumps(state), encoding='utf-8')
         if 'payment' not in state:
+            assert args.create_checkout, 'No hay una orden previa que consultar'
             assert subscription['effective_plan'] == 'free', 'Se conserva el plan de esta cuenta'
             state.update(call('user/subscription/payment-orders/', {'request_id': state['request_id']}, access))
             state_file.write_text(json.dumps(state), encoding='utf-8')
+        if args.refresh_order:
+            state.update(call('user/subscription/payment-orders/'+state['payment']['id']+'/', {}, access))
+            state_file.write_text(json.dumps(state), encoding='utf-8')
+            subscription = call('user/subscription/', access=access)
         report.update(ready=True, order_status=state['payment']['status'],
                       current_plan=subscription['effective_plan'], amount=state['payment']['amount'])
     print(json.dumps(report))

@@ -33,16 +33,32 @@ Access Token y firma se guardaron cifrados con Windows fuera de Git. Se verifico
 el vendedor de Peru con la etiqueta test_user y se reinicio solo la API.
 La API local anuncio ready=true y creo una orden ORDTST por PEN 9.90.
 Se creo una cuenta Free local separada, sin correo personal ni cambios en
-las cuentas existentes. Falta confirmar el checkout con la tarjeta ficticia
-oficial y verificar el webhook, la activacion Pro y el comprobante.
-El configurador ya no pide cuenta de comprador: Orders permite probar como
-invitado sin enviar payer. Un correo ficticio @testuser.com configurado antes
-sigue siendo compatible; los correos reales se rechazan en este entorno.
+las cuentas existentes. Se completo el checkout con Mastercard ficticia 0604,
+titular APRO y test_payer_123456789@testuser.com. Mercado Pago devolvio
+processed/accredited y total_paid_amount=9.90. Falta recibir el webhook firmado,
+activar Pro y verificar el comprobante: el tunel expiro y la red no permite
+restablecer la conexion con Cloudflare por el puerto 7844 (TCP ni UDP).
+No marcar esta prueba de extremo a extremo como completa hasta verificar Pro.
+El estado local quedo review y Free: no se fabrico una notificacion ni se
+activo Pro manualmente. Se detuvieron los reintentos fallidos de Cloudflare.
+localhost.run se propuso como alternativa, pero su puerto SSH tampoco
+respondio en la comprobacion; no se abrio un tunel con ese proveedor.
+Para terminar se necesita un callback publico accesible (por ejemplo un
+backend desplegado o un proveedor de tunel accesible desde esta red). Cambiar
+el proveedor que transporta notificaciones requiere la autorizacion de Diego.
 
-Validacion: 27 pruebas de pagos pasaron con PostgreSQL y caches temporales
+Las nuevas ordenes incluyen el correo ficticio que funciono; ya no es necesario
+inventar uno durante el checkout. El configurador no pide crear una cuenta
+compradora. Un correo personalizado debe respetar test_payer_[0-9]{1,10}@testuser.com.
+Los correos reales y los ejemplos no compatibles se rechazan.
+Antes de crear una orden, el servidor comprueba el retorno HTTPS y su destino
+local fijo, sin seguirlo ni enviar credenciales. Si el tunel cayo, rechaza la
+creacion con un mensaje claro. Una orden created permanece Listo para pagar.
+
+Validacion: 36 pruebas de pagos pasaron con PostgreSQL y caches temporales
 separados de la aplicacion; 5 pruebas del gateway pasaron sin trafico externo.
 Las pruebas automatizadas no crean pagos externos. La comprobacion manual
-posterior si creo una orden de prueba; aun no se confirmo la compra.
+posterior si creo una orden de prueba y confirmo el pago ficticio en Mercado Pago.
 
 Payment-SecretBridge.ps1 permite transferir las dos claves desde una lectura UI
 autorizada cifrandolas con RSA-OAEP-SHA256 antes de escribir archivos. La clave
