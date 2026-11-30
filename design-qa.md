@@ -2,6 +2,19 @@
 
 final result: passed
 
+## Catálogo de Tecnología · 30 de noviembre de 2026
+
+Ruta revisada: `/search?sector=technology`, en una sesión local de Google Chrome. Se conserva el catálogo funcional; la tipografía del catálogo cambia a IBM Plex Sans y las cifras a IBM Plex Mono. La marca y las otras pantallas mantienen sus familias anteriores.
+
+1. Cabecera y filtros — comprobados. El sector aparece en el título; se compacta el espacio previo a los resultados y el selector de animaciones queda junto al buscador. Búsqueda, orden, cambio de sector y retorno desde la ficha conservan el estado.
+2. Filas de empresas — comprobadas. El hover previo ya desplazaba 7 px, pero era discreto. El nuevo estado desplaza 6 px y añade fondo, franja lateral, sombra y movimiento de la flecha. Se comprobó el estilo calculado y se inspeccionaron las capturas guardadas.
+3. Movimiento reducido — comprobado. La selección Reducidas elimina la transformación. Activadas permite movimiento explícito aunque el sistema solicite reducción. El modo automático continúa respetando el sistema.
+4. Diseño adaptable — comprobado a 1440, 768, 390 y 320 px, sin desbordamiento horizontal. Se corrigieron la superposición de los controles de cabecera y la distribución de cifras en móvil. Estas comprobaciones no equivalen a una auditoría completa de accesibilidad.
+
+La suite web aprobó 172 pruebas y la compilación final pasó. `tools/verify_technology_catalog.cjs --after` registra fuentes, estados y navegación. Capturas, informes y grabación se guardan fuera de Git en `../output/technology-catalog/`, incluyendo `before-hover.png`, `after-hover.png`, `catalog-1440.png`, `catalog-320.png` y `after-chrome.webm`. El perfil personal de Chrome no se modifica; la comprobación utiliza una sesión de revisión.
+
+## Registro de la revisión anterior
+
 ## Referencia y alcance
 
 Se conserva la interfaz existente y se mejora su respuesta al cursor y la entrada de Inicio y del asistente. No se crea un producto ni un diseño alternativo. Las capturas de referencia se obtuvieron antes de esta modificación, en la misma sesión de revisión.

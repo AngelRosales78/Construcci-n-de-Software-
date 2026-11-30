@@ -30,6 +30,7 @@ it('los accesos por sector conservan consulta, orden y disponibilidad, y sincron
  render(<MemoryRouter initialEntries={['/search?q=AAA&ordering=market_cap&with_data=true&page=2']}><CompanySearch /></MemoryRouter>)
  await screen.findByText('Empresa AAA')
  fireEvent.click(screen.getByRole('button',{name:'Tecnología',exact:true}))
+ await screen.findByRole('heading',{name:'Empresas de tecnología',exact:true})
  await waitFor(()=>expect(search.mock.lastCall[0]).toContain('sector=technology'))
  const selected = new URLSearchParams(search.mock.lastCall[0].split('?')[1])
  expect(selected.get('q')).toBe('AAA')

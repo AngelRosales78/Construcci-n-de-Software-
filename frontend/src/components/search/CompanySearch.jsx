@@ -8,6 +8,9 @@ import WorkspaceLayout from '../layout/WorkspaceLayout'
 import { Link } from 'react-router-dom'
 import { useFavoritesViewModel } from '../../viewmodels/useFavoritesViewModel'
 import ActionNotice from '../shared/ActionNotice'
+import MotionControl from '../shared/MotionControl'
+import {sectorLabel} from '../../utils/financialPresentation'
+import './catalog.css'
 
 
 export default function CompanySearch() {
@@ -16,10 +19,10 @@ export default function CompanySearch() {
   return (
     <WorkspaceLayout><div className="company-search">
       <div className="search-header">
-        <p className="section-eyebrow">EXPLORACIÓN DE MERCADOS</p>
-        <h1>Explorar empresas</h1>
+        <div className="catalog-heading"><p className="section-eyebrow">CATÁLOGO DE EMPRESAS</p>
+        <h1>{params.sector ? `Empresas de ${sectorLabel(params.sector).toLocaleLowerCase('es')}` : 'Explorar empresas'}</h1>
         <p className="section-description">Busca por nombre o símbolo y filtra por sector.</p>
-        <SearchBar onSearch={handleSearch} onSubmitSearch={saveHistory} initialValue={params.q} />
+        </div><div className="catalog-search-tools"><SearchBar onSearch={handleSearch} onSubmitSearch={saveHistory} initialValue={params.q} /><MotionControl/></div>
       </div>
       <div className="catalog-notice"><p><strong>Catálogo S&amp;P 500 y altas manuales.</strong> Cada ficha indica sus datos disponibles y si su pertenencia al índice está verificada.</p></div>
       <div className="search-content">

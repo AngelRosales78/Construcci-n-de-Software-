@@ -50,6 +50,8 @@
  :root[data-motion-mode=full] .workspace-content .company-card-wrapper:hover .company-card-action>span{transform:translate(5px,-5px)!important}
  :root[data-motion-mode=full] .workspace-content .favorite-button:hover:not(:disabled) .favorite-glyph{transform:scale(1.22) rotate(-12deg)!important}
  :root[data-motion-mode=full] .workspace-content .text-action:hover{background-size:100% 2px;text-underline-offset:7px}
+ :root[data-motion-mode=full] .workspace-content .company-search .company-card-wrapper:hover{transform:translateY(-6px)!important;box-shadow:inset 4px 0 #597a61,0 14px 24px #203b2f22!important}
+ :root[data-motion-mode=full] .workspace-content .company-search .company-card-wrapper:hover .company-card-action>span{transform:translate(6px,-6px)!important}
 }
 :root[data-motion-mode=reduced] :is(.workspace-shell,.auth-layout),
 :root[data-motion-mode=reduced] :is(.workspace-shell,.auth-layout) *,
