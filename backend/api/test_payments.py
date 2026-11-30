@@ -106,6 +106,20 @@ def test_non_test_seller_is_rejected_before_order_creation(setup):
     assert response.status_code==503 and not PaymentOrder.objects.exists()
     assert not any(method=='POST' for method,*_ in calls)
 
+def test_guest_checkout_does_not_require_a_test_buyer(setup,settings):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_TEST_BUYER_EMAIL=''
+    result=start(client)
+    assert result.status_code==201
+    payload=next(call[2] for call in calls if call[0]=='POST')
+    assert 'payer' not in payload
+
+def test_real_buyer_email_is_not_sent_to_test_checkout(setup,settings):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_TEST_BUYER_EMAIL='personal@example.com'
+    assert start(client).status_code==503
+    assert not calls
+
 def test_not_configured_never_contacts_provider(setup,settings):
     client,user,provider,calls=setup;settings.MERCADOPAGO_ACCESS_TOKEN=''
     assert client.get('/api/v1/plans/').data['payment']['ready'] is False

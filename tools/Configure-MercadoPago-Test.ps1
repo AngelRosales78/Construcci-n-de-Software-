@@ -1,15 +1,21 @@
+param([string]$SellerId,[string]$PublicBase,[Security.SecureString]$AccessToken,[Security.SecureString]$WebhookSecret)
 $ErrorActionPreference='Stop'
 $mpRepo=Split-Path $PSScriptRoot -Parent
 $mpProject=Split-Path $mpRepo -Parent
 $mpRuntime=Join-Path $mpProject 'presentation_runtime_sprint3'
 $mpPython=Join-Path $mpProject 'validation_env/Scripts/python.exe'
 Write-Host 'Conectar Mercado Pago SOLO en modo de prueba. No se crean pagos durante esta configuración.'
-$mpSellerId=Read-Host 'ID del vendedor de prueba'
-$mpBuyerEmail=Read-Host 'Correo del comprador de prueba (termina en @testuser.com)'
-$mpPublicBase=(Read-Host 'Dirección HTTPS pública de las notificaciones (sin ruta)').TrimEnd('/')
-$mpAccess=Read-Host 'Access Token de la aplicación del vendedor de prueba' -AsSecureString
-$mpSecret=Read-Host 'Clave secreta de Webhooks' -AsSecureString
-if ($mpSellerId -notmatch '^[0-9]{1,40}$' -or $mpBuyerEmail -notmatch '^[^@\s]+@testuser\.com$') {throw 'Revisa las cuentas de prueba.'}
+$mpSellerId=$SellerId
+if (!$mpSellerId) {$mpSellerId=Read-Host 'ID del vendedor de prueba'}
+$mpBuyerEmail=''
+$mpPublicBase=$PublicBase
+if (!$mpPublicBase) {$mpPublicBase=Read-Host 'Dirección HTTPS pública de las notificaciones (sin ruta)'}
+$mpPublicBase=$mpPublicBase.TrimEnd('/')
+$mpAccess=$AccessToken
+if (!$mpAccess) {$mpAccess=Read-Host 'Access Token de la aplicación del vendedor de prueba' -AsSecureString}
+$mpSecret=$WebhookSecret
+if (!$mpSecret) {$mpSecret=Read-Host 'Clave secreta de Webhooks' -AsSecureString}
+if ($mpSellerId -notmatch '^[0-9]{1,40}$') {throw 'Revisa el identificador del vendedor de prueba.'}
 $mpAddress=[Uri]$mpPublicBase
 if ($mpAddress.Scheme -ne 'https' -or $mpAddress.AbsolutePath -ne '/' -or $mpAddress.Query -or $mpAddress.Fragment) {throw 'Se requiere el origen HTTPS, sin rutas ni parámetros.'}
 $mpPrevious=@{}

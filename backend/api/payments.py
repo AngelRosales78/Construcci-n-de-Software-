@@ -46,7 +46,7 @@ def setup_status():
         'vendedor de prueba': bool(re.fullmatch(r'[0-9]{1,40}',settings.MERCADOPAGO_TEST_SELLER_ID)),
         'credencial del vendedor': bool(settings.MERCADOPAGO_ACCESS_TOKEN),
         'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
-        'comprador de prueba': bool(re.fullmatch(r'[^@\s]+@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
+        'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'[^@\s]+@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
         'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
         'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
             urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
@@ -123,10 +123,13 @@ def create_checkout(user,request_id):
                 'type':'online','processing_mode':'manual','capture_mode':'automatic_async',
                 'external_reference':str(order.id),'total_amount':str(order.amount),
                 'expiration_time':'P1D',
-                'payer':{'email':settings.MERCADOPAGO_TEST_BUYER_EMAIL},
                 'items':[{'title':'Acceso Pro por '+str(order.duration_days)+' días','quantity':1,'unit_price':str(order.amount)}],
                 'config':{'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}},
             }
+            # Orders accepts guest checkout without a pre-created test buyer.
+            # Only include an optional, explicitly configured fictional email.
+            if settings.MERCADOPAGO_TEST_BUYER_EMAIL:
+                order.checkout_payload['payer']={'email':settings.MERCADOPAGO_TEST_BUYER_EMAIL}
             order.save(update_fields=['checkout_payload'])
     result=request_api('POST','/v1/orders',order.checkout_payload,key=order.id)
     identifier=result.get('id')
