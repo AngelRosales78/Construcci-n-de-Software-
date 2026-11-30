@@ -9,7 +9,11 @@ function Platform-PortOpen([int]$port) {
     finally { $socket.Dispose() }
 }
 if (!(Platform-PortOpen 58020) -or !(Platform-PortOpen 55193)) {
-    & (Join-Path $PSScriptRoot 'Start-Sprint3-Demo.ps1')
+    if ((Test-Path -LiteralPath (Join-Path $state 'processes.json')) -and (Test-Path -LiteralPath (Join-Path $state 'sprint3_settings.py'))) {
+        & (Join-Path $PSScriptRoot 'Resume-Platform.ps1')
+    } else {
+        & (Join-Path $PSScriptRoot 'Start-Sprint3-Demo.ps1')
+    }
     if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 $ai = [Net.Sockets.TcpClient]::new()

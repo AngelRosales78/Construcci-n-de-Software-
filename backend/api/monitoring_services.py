@@ -51,6 +51,9 @@ def window_for(budget, now=None):
 
 
 def reserve_call(provider):
+    if provider == 'local_ai':
+        from .ai_allowance import before_model_call
+        before_model_call()
     with transaction.atomic():
         budget, _ = ProviderBudget.objects.get_or_create(provider=provider)
         budget = ProviderBudget.objects.select_for_update().get(pk=budget.pk)

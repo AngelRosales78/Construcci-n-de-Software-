@@ -31,12 +31,15 @@ from .payment_views import PaymentCheckoutView, PaymentStatusView, MercadoPagoWe
 from .favorite_views import FavoriteDetailView, FavoritesView
 from .comparison_views import ComparisonView
 from .comparison_services import ComparisonHistoryView, ComparisonConclusionView
+from .ai_allowance_views import MyAIAllowanceView, AIPlanPolicyView
 from .personal_views import TagsView, TagDetailView, FavoriteTagsView, RecentCompaniesView, CompanyVisitView
 from .report_views import ReportsView, ReportStatusView, ReportFileView, ReportCancelView
 
 app_name = 'auth'
 
 urlpatterns = [
+    path('user/ai-usage/', MyAIAllowanceView.as_view()),
+    path('admin/monitoring/ai-limits/', AIPlanPolicyView.as_view()),
     path('companies/<str:ticker>/assistant/', CompanyAssistantView.as_view(), name='company-assistant'),
     path('compare/assistant/', ComparisonAssistantView.as_view(), name='comparison-assistant'),
     path('user/push-installations/', PushInstallationsView.as_view()),

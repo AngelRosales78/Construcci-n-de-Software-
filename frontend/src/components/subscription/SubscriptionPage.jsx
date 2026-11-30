@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import WorkspaceLayout from '../layout/WorkspaceLayout'
 import { useSubscriptionViewModel } from '../../viewmodels/useSubscriptionViewModel'
 import './subscription.css'
+import AIAllowance from '../shared/AIAllowance'
 
 const date = value => value ? new Date(value).toLocaleString('es-PE') : 'Sin vencimiento asignado'
 const emailStatus = { sent: 'Copia enviada por correo', local: 'Copia preparada en la salida local del servidor',
@@ -13,7 +14,8 @@ export default function SubscriptionPage() {
   const plans = vm.data?.plans
   return <WorkspaceLayout><div className="subscription-page">
     <p className="section-eyebrow">MI PERFIL</p><h1>Mi suscripción</h1>
-    <p>Elige el acceso que se adapta a tu forma de investigar. Sin cargos automáticos.</p>
+    <p>Más espacio para preguntar, entender y comparar empresas. Sin cargos automáticos.</p>
+    <AIAllowance usage={state?.ai_usage}/>
     {vm.external && <p className="payment-test-badge">Mercado Pago · Modo de prueba · Sin dinero real</p>}
     {vm.external && !plans?.payment?.ready && <section className="sprint3-panel payment-setup" aria-label="Estado del método de pago"><h2>Pago de prueba pendiente de conexión</h2><p>El plan y sus funciones están disponibles. Para probar el pago debemos vincular la cuenta de Mercado Pago.</p><p>Mientras tanto, este botón no activa Pro ni realiza cobros.</p></section>}
     {vm.loading && <p role="status">Consultando suscripción…</p>}
@@ -30,9 +32,9 @@ export default function SubscriptionPage() {
     {plans && <section className="sprint3-panel"><h2>Elige tu plan</h2>
       <div className="subscription-table"><table><caption>Funciones disponibles por plan</caption>
         <thead><tr><th scope="col">Función</th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
-        <tbody>{plans.features.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.free ? 'Sí' : '—'}</td><td>{row.pro ? 'Sí' : '—'}</td></tr>)}</tbody>
+        <tbody>{plans.ai_limits && <tr className="plan-ai-benefit"><th scope="row">Consultas nuevas de IA por día</th><td>{plans.ai_limits.free}</td><td>{plans.ai_limits.pro}</td></tr>}{plans.features.map(row => <tr key={row.label}><th scope="row">{row.label}</th><td>{row.free ? 'Sí' : '—'}</td><td>{row.pro ? 'Sí' : '—'}</td></tr>)}</tbody>
       </table></div>
-      <div className="subscription-pro"><h3>Pro</h3><p>{plans.currency} {plans.amount} por {plans.duration_days} días</p>
+      <div className="subscription-pro"><h3>Investiga con Pro</h3>{plans.ai_limits && <p><strong>{plans.ai_limits.pro} consultas diarias de IA</strong> para profundizar en las cifras, además del comparador y los informes de dos empresas.</p>}<p>{plans.currency} {plans.amount} por {plans.duration_days} días</p>
         <button disabled={vm.pro || vm.busy || vm.loading || (vm.external && !plans.payment?.ready)} onClick={() => vm.setCheckoutOpen(true)}>{vm.pro ? 'Pro vigente' : vm.external && !plans.payment?.ready ? 'Pago aún no disponible' : 'Elegir Pro'}</button>
       </div>
     </section>}

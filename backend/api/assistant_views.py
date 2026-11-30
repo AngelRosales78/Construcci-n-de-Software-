@@ -18,6 +18,7 @@ from .assistant_context import outside_context
 from .assistant_connection import connected, identity
 from .assistant_chat import small_talk, quick_topic, narrate, followup_topics
 from .assistant_guards import context_reply
+from .ai_allowance import allowance, metered, AllowanceExceeded
 from .monitoring_services import usage_owner, BudgetExceeded, record_error
 
 
@@ -97,7 +98,7 @@ class CompanyAssistantView(APIView):
         return get_object_or_404(Company.objects.select_related('financial_metrics','latest_price'),ticker=ticker.upper())
 
     def get(self,request,ticker):
-        return Response(presentation(company_pack(self.company(ticker),request.query_params.get('fiscal_year'))),headers={'Cache-Control':'private, no-store'})
+        return Response(presentation(company_pack(self.company(ticker),request.query_params.get('fiscal_year'))) | {'ai_usage':allowance(request.user)},headers={'Cache-Control':'private, no-store'})
 
     def post(self,request,ticker):
         serializer=AssistantInput(data=request.data);serializer.is_valid(raise_exception=True)
@@ -118,6 +119,7 @@ class CompanyAssistantView(APIView):
         pack=company_pack(company,args.get('fiscal_year'))
         return self.respond(request,pack,args)
 
+    @metered(attach=True)
     def respond(self,request,pack,args):
         question=args.get('question') if args['action']=='question' else ('Explica las diferencias entre las empresas y los datos faltantes.' if pack['scope']=='comparison' else 'Resume qué destaca, qué merece atención y qué falta conocer.')
         immediate=small_talk(pack,question)
@@ -150,7 +152,7 @@ class CompanyAssistantView(APIView):
                 answer['evidence_ids']=prose['evidence_ids']
             elif connected() and answer['cards'] and not answer['messages']:
                 answer['messages']=[f"{f['title']}: {f['meaning']}" for f in answer['cards'][:3]]
-        except BudgetExceeded:
+        except (BudgetExceeded, AllowanceExceeded):
             raise
         except Exception:
             record_error('invalid_provider_response','local_ai')
@@ -168,7 +170,7 @@ class CompanyAssistantView(APIView):
 
 class ComparisonAssistantView(CompanyAssistantView):
     def get(self,request):
-        return Response(presentation(self.pack(request,request.query_params)),headers={'Cache-Control':'private, no-store'})
+        return Response(presentation(self.pack(request,request.query_params)) | {'ai_usage':allowance(request.user)},headers={'Cache-Control':'private, no-store'})
 
     def pack(self,request,args):
         if 'compare' not in subscription(request.user)['features']:

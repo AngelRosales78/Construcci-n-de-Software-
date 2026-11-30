@@ -69,7 +69,23 @@ La suite general del servidor aprobó 836 pruebas y omitió una comprobación op
 
 `tools/verify_assistant_matrix.cjs --after` ejecuta 31 preguntas reales con las cuentas locales autorizadas: conversación, errores de escritura, seguimiento, liquidez, Altman-Z, fechas, datos ausentes, otra empresa, consejos personales, instrucciones ajenas y comparaciones. El resultado final aprobó las 31 comprobaciones y se revisó el contenido de las respuestas. Guarda los resultados locales en `../output/assistant-matrix/results-after.json`. No necesita saltarse los límites de consultas. Los errores de tiempo de espera, credenciales rechazadas, JSON inválido, respuesta incompleta y tamaño excesivo se simulan en pruebas del servidor; no se presentan como pruebas de fallos reales del proveedor. El recorrido del navegador comprueba el cuadro de escritura visible y la ausencia de desbordamiento horizontal entre 320 y 1440 px, además de cierre con Escape y movimiento reducido.
 
-## Límites que permanecen
+## Free, Pro y administración de consultas
+
+Free incluye 5 respuestas nuevas de IA por día; Pro incluye 50. Los valores se editan en **Administración → Límites de IA por plan**. El contador se muestra junto al cuadro de escritura y en **Mi suscripción**. El cambio de plan se determina desde el servidor, incluida su vigencia; no se acepta un plan enviado por el navegador. El comparador y su informe continúan como funciones Pro.
+
+Una respuesta nueva, validada, consume una consulta aunque requiera dos llamadas al modelo. Los saludos, límites explicados sin IA, fallos y resultados recuperados de caché no descuentan. Las consultas se renuevan a medianoche de America/Lima. Cambiar de empresa, cerrar sesión, abrir otra pestaña, reiniciar el chat o reiniciar el servidor no reinicia el contador. Si Pro vence, se aplica el límite Free al consumo acumulado de ese día.
+
+`AIPlanPolicy` guarda límites y versión; `AIInteraction` guarda reservas y respuestas completadas por cuenta y día. La primera llamada al modelo reserva una consulta bajo bloqueo de la cuenta en PostgreSQL. Las llamadas posteriores de esa misma petición comparten la reserva; la validación exitosa la completa y un fallo la libera. Las reservas pendientes expiran a los diez minutos si el proceso se interrumpe. El mismo bloqueo se utiliza al completar o liberar, para evitar lecturas inconsistentes entre solicitudes simultáneas. Los límites por minuto y el presupuesto general por proveedor siguen actuando de forma independiente. Las respuestas de análisis individual y conclusiones comparativas también pasan por este control; descargar un reporte ya preparado no es otra generación.
+
+`GET /api/v1/user/ai-usage/` devuelve el saldo propio. `GET/PATCH /api/v1/admin/monitoring/ai-limits/` permite revisar y cambiar límites solo con permisos administrativos, control de versión y registro del cambio. La API responde con código `ai_daily_limit` y el saldo al agotarse el cupo diario. La web conserva el borrador y distingue este caso de un límite general o por minuto.
+
+El administrador tiene accesos visibles en la cabecera y una sección propia del menú, con destinos descritos para usuarios, empresas, límites y actividad. Los títulos mantienen Bitter con peso 500 y tamaños más contenidos. `usePageMotion` revela elementos al entrar en pantalla; los cambios de sección, el estado Altman-Z y los enlaces tienen animación perceptible, con respeto de movimiento reducido. `tools/preview_typography.cjs` genera una comparación de la misma ficha con Bitter 650, Bitter 500 e IBM Plex Sans 500. `tools/Resume-Platform.ps1` reanuda la base y la web conservando cuentas y datos; el inicio habitual lo utiliza cuando ya existe el entorno.
+
+La comprobación general del servidor aprobó 842 pruebas y omitió una comprobación opcional. La comprobación final de cuotas, concurrencia, asistente y suscripciones aprobó 88 pruebas; incluye cuatro solicitudes simultáneas con una consulta disponible, vencimiento de Pro y fallo del proveedor. La web aprobó 168 pruebas y la compilación pasó. `verify_pro_admin_motion.cjs` comprueba el guardado administrativo real, saldo Pro, error diario simulado, borrador conservado, animaciones, movimiento reducido y vistas de 320–1440 px. Las evidencias y el video quedan fuera de Git, en `../output/typography-and-pro/`.
+
+En la comprobación de conexión del 29 de noviembre de 2026, Open WebUI no respondió dentro del tiempo de espera. La consulta real devolvió 503 y no descontó el cupo; el saludo siguió funcionando. Esto comprueba el tratamiento del fallo, no una respuesta exitosa del modelo. La conexión de Qwen debe estar disponible para generar nuevas explicaciones.
+
+## Límites de interpretación
 
 - No es un chat de propósito general ni consulta noticias o precios en vivo.
 - Una interpretación académica no acredita solvencia ni permite recomendar una inversión.

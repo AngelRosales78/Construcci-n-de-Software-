@@ -11,6 +11,7 @@ from .models import AnalysisRecord, Company
 from .analysis_validation import context_from_pillars, validate_analysis, VERSION
 from .analysis_provider import generate, MODEL, MODEL_SHA256
 from .monitoring_services import usage_owner, BudgetExceeded, record_error
+from .ai_allowance import metered, AllowanceExceeded
 
 
 class AnalysisThrottle(UserRateThrottle):
@@ -64,6 +65,7 @@ class CompanyAnalysisView(CompanyPillarsView):
             'generation_mode': 'ai', 'summary_origin': 'ai',
         })
 
+    @metered()
     def analyse(self, ticker, fiscal_year, level):
         pillars = super().for_year(ticker, fiscal_year).data
         context = context_from_pillars(pillars)
@@ -82,7 +84,7 @@ class CompanyAnalysisView(CompanyPillarsView):
         try:
             content = generate(context, level)
             validate_analysis(content, context)
-        except BudgetExceeded:
+        except (BudgetExceeded, AllowanceExceeded):
             raise
         except Exception as exc:
             record_error('invalid_provider_response', 'local_ai')

@@ -4,6 +4,7 @@ from decimal import Decimal
 import hashlib
 import json
 import urllib.request
+import time
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -13,6 +14,8 @@ from .comparison_views import ComparisonView
 from .models import Company, ComparisonAnalysis
 from .simulations import month_after
 from .analysis_provider import MODEL, MODEL_SHA256
+from .ai_allowance import metered
+from .monitoring_services import reserve_call, record_ai
 
 RANGES = {'1M': 1, '6M': 6, '1Y': 12, '5Y': 60}
 
@@ -69,14 +72,22 @@ def generate_comparison(options, level):
                'json_schema': {'type': 'object', 'additionalProperties': False, 'required': ['summary'],
                                'properties': {'summary': {'type': 'string', 'enum': options}}}, 'stop': ['<|im_end|>']}
     req = urllib.request.Request('http://127.0.0.1:58110/completion', data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=150) as response:
-        raw = response.read(20001)
-    if len(raw) > 20000:
-        raise ValueError('Respuesta excesiva')
-    result = json.loads(json.loads(raw)['content'])
-    if set(result) != {'summary'} or result['summary'] not in options:
-        raise ValueError('Conclusión no respaldada')
-    return result['summary']
+    reserve_call('local_ai')
+    started, clock, outcome, observed = timezone.now(), time.monotonic(), 'error', {}
+    try:
+        with urllib.request.urlopen(req, timeout=150) as response:
+            raw = response.read(20001)
+        if len(raw) > 20000:
+            raise ValueError('Respuesta excesiva')
+        envelope = json.loads(raw)
+        observed = envelope.get('timings') or {}
+        result = json.loads(envelope['content'])
+        if set(result) != {'summary'} or result['summary'] not in options:
+            raise ValueError('Conclusión no respaldada')
+        outcome = 'success'
+        return result['summary']
+    finally:
+        record_ai(started, time.monotonic()-clock, outcome, observed, model=MODEL)
 
 
 def conclusion_key(comparison, level):
@@ -130,6 +141,7 @@ def conclusion(comparison, level):
 
 
 class ComparisonConclusionView(ComparisonView):
+    @metered()
     def get(self, request):
         comparison = super().get(request).data
         result = conclusion(comparison, request.query_params.get('level', 'simple'))

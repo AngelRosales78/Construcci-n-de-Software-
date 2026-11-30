@@ -3,6 +3,7 @@ import { useFinancialAssistantViewModel } from '../../viewmodels/useFinancialAss
 import './financial-assistant.css'
 import PendingState from '../shared/PendingState'
 import Icon from '../shared/Icon'
+import AIAllowance from '../shared/AIAllowance'
 
 function Sources({ sources=[] }) {
   return sources.length>0 && <div className="assistant-sources" aria-label="Fuentes de esta explicación">{sources.map((source,index)=><a key={`${source.url}-${source.period}-${index}`} href={source.url} target="_blank" rel="noreferrer">{source.label}{source.period && ` · ${source.period}`}</a>)}</div>
@@ -71,6 +72,7 @@ export default function FinancialAssistant({ a, b, year, deferred=false,initialM
         </div>
         {vm.notice && <p className="assistant-stop-notice" role="status">{vm.notice}</p>}
         <form className="assistant-question-form" onSubmit={event=>{event.preventDefault();ask(vm.draft)}}>
+          <AIAllowance usage={vm.meta.ai_usage} compact/>
           <label htmlFor={`${id}-question-input`}>Tu pregunta</label><textarea id={`${id}-question-input`} value={vm.draft} onChange={event=>vm.setDraft(event.target.value)} onKeyDown={event=>{if(event.key==='Enter' && !event.shiftKey && !event.nativeEvent.isComposing){event.preventDefault();ask(vm.draft)}}} maxLength={600} rows={2} placeholder="Escribe aquí lo que quieras entender…" disabled={!!vm.busy}/>
           <div><small>{vm.draft.length}/600<span className="assistant-keyboard-hint"> · Enter para enviar · Mayús+Enter para otra línea</span></small>{vm.busy==='question' ? <button key="stop" type="button" onClick={()=>vm.stop()}>Detener espera</button> : <button key="send" className="primary-action" type="submit" disabled={!!vm.busy || !vm.draft.trim()}>Enviar pregunta</button>}</div>
         </form>

@@ -25,7 +25,7 @@ export function useFinancialAssistantViewModel({ a, b, year, deferred=false,init
       if(id!==sequence.current)return
       if(payload?.action==='question') {
         if(result.status!=='available' || !result.answer) throw new Error('unavailable')
-        setState(previous=>({...previous,turns:[...previous.turns,{question:payload.question,response:result}],draft:''}))
+        setState(previous=>({...previous,turns:[...previous.turns,{question:payload.question,response:result}],draft:'',meta:{...previous.meta,...(result.ai_usage ? {ai_usage:result.ai_usage} : {})}}))
       } else if(payload?.action==='learn') patch({lesson:result.lesson,answer:payload.answer ?? ''})
       else if(payload?.action==='changes') patch({changes:result})
       else if(payload?.action==='summary') {
@@ -38,9 +38,12 @@ export function useFinancialAssistantViewModel({ a, b, year, deferred=false,init
     } catch(error) {
       if(id!==sequence.current || error.code==='ERR_CANCELED')return
       const status=error.response?.status
-      patch({error:status===429 ? 'Has alcanzado el límite de consultas. Espera un momento; tu pregunta y tus resultados se conservan.'
+      const daily=error.response?.data?.code==='ai_daily_limit'
+      setState(previous=>({...previous,...(error.response?.data?.ai_usage ? {meta:{...previous.meta,ai_usage:error.response.data.ai_usage}} : {}),error:daily ? 'Usaste tus consultas de IA de hoy. Se renuevan a medianoche, hora de Lima. Tu pregunta se conserva; puedes revisar tu plan en Mi suscripción.'
+        : status===429 ? 'Se alcanzó un límite de consultas. Tu pregunta se conserva. Si es el límite por minuto, espera un momento; el presupuesto general se renueva según su horario.'
+        : status===503 ? 'El asistente no está disponible en este momento. Tu pregunta se conserva y esta respuesta fallida no descuenta consultas. Puedes reintentar más tarde.'
         : status===403 ? 'Esta herramienta requiere el acceso del comparador. Verifica tu plan.'
-          : 'No se pudo completar la consulta. Conservamos tu pregunta y el último resultado para que puedas reintentar.'})
+          : 'No se pudo completar la consulta. Conservamos tu pregunta y el último resultado para que puedas reintentar.'}))
     } finally {if(id===sequence.current)patch({busy:''})}
   }
   useEffect(()=>{

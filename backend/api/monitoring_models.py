@@ -1,6 +1,8 @@
 """Contadores observados, configuración versionada y registros mínimos de operación."""
 from django.conf import settings
 from django.db import models
+import uuid
+from django.utils import timezone
 
 
 class AITariff(models.Model):
@@ -61,3 +63,27 @@ class SystemErrorLog(models.Model):
 
     class Meta:
         ordering = ['-created_at', '-id']
+
+
+class AIPlanPolicy(models.Model):
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    free_daily = models.PositiveIntegerField(default=5)
+    pro_daily = models.PositiveIntegerField(default=50)
+    version = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.CheckConstraint(check=models.Q(id=1), name='ai_policy_singleton'),
+            models.CheckConstraint(check=models.Q(free_daily__gte=1) & models.Q(pro_daily__gte=models.F('free_daily')), name='ai_policy_valid_limits')]
+
+
+class AIInteraction(models.Model):
+    """One validated generated answer, independent of how many model calls it took."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    date = models.DateField()
+    state = models.CharField(max_length=12, default='reserved', choices=[('reserved','Reserved'),('completed','Completed'),('released','Released')])
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        indexes = [models.Index(fields=['user','date','state'], name='ai_interaction_user_day')]

@@ -28,6 +28,7 @@ class SubscriptionView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        response = Response(subscription(request.user))
+        from .ai_allowance import allowance
+        response = Response(subscription(request.user) | {'ai_usage':allowance(request.user)})
         response['Cache-Control'] = 'private, no-store'
         return response

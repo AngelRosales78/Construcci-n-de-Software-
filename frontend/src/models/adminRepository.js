@@ -1,6 +1,7 @@
 import api from '../services/api'
 
 export const adminRepository = {
+  async updateAILimits(values) { return (await api.patch('/admin/monitoring/ai-limits/', values)).data },
   async updateBudget(provider, values) { return (await api.patch(`/admin/monitoring/budgets/${provider}/`, values)).data },
   async summary() { return (await api.get('/auth/admin/summary/')).data },
   async users(parameters) { return (await api.get(`/admin/users/?${parameters}`)).data },

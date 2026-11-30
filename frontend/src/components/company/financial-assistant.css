@@ -172,3 +172,11 @@
  .workspace-shell .assistant-drawer .assistant-footer { padding:8px 0 10px; }
  .workspace-shell .assistant-drawer .assistant-footer p { font-size:11px; }
 }
+@media(max-height:720px) {
+ .assistant-drawer .assistant-chat .assistant-chat-welcome {padding:8px 0;}
+ .assistant-drawer .assistant-welcome-mark,.assistant-drawer .assistant-chat-welcome > p {display:none;}
+ .workspace-content .financial-assistant .assistant-chat-welcome h3 {font-size:20px;margin-bottom:10px;}
+ .assistant-drawer .assistant-chat-welcome .assistant-suggestions {margin-top:8px;gap:6px;}
+ .workspace-content .financial-assistant .assistant-chat-welcome .assistant-suggestions button {min-height:40px;padding:8px 10px;font-size:13px;}
+ .assistant-drawer .assistant-chat-welcome .assistant-suggestions button:nth-child(n+3) {display:none;}
+}

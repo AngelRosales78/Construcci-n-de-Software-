@@ -1,4 +1,5 @@
 import WorkspaceLayout from '../layout/WorkspaceLayout'
+import { Link } from 'react-router-dom'
 import { useMonitoringViewModel } from '../../viewmodels/useMonitoringViewModel'
 import './account.css'
 
@@ -9,10 +10,11 @@ export default function AdminMonitoringPage() {
   const vm = useMonitoringViewModel()
   const data = vm.resource.data
   return <WorkspaceLayout><section className="monitoring-page">
-    <p className="section-eyebrow">CONTROL DE LA PLATAFORMA</p><h1>Uso y operación</h1>
+    <Link className="text-action" to="/admin-panel">← Panel de control</Link>
+    <p className="section-eyebrow">CONTROL DE LA PLATAFORMA</p><h1>{vm.section==='ai-limits' ? 'Consultas de IA por plan' : 'Uso y operación'}</h1>
     <p className="section-description">Consumo observado, acceso de las cuentas y estado de los servicios.</p>
     <nav className="company-sections" aria-label="Secciones de monitoreo">
-      {[['ai', 'Inteligencia artificial'], ['plans', 'Planes'], ['budgets', 'Presupuestos'], ['subscriptions', 'Suscripciones'], ['errors', 'Registros']].map(([key, label]) =>
+      {[['ai-limits','Límites Free / Pro'],['ai', 'Consumo de IA'], ['plans', 'Cuentas por plan'], ['budgets', 'Presupuesto general'], ['subscriptions', 'Suscripciones'], ['errors', 'Registros']].map(([key, label]) =>
         <button key={key} onClick={() => vm.choose(key)} aria-pressed={vm.section === key}>{label}</button>)}
     </nav>
     {vm.section === 'ai' && <div className="monitoring-filters"><label>Desde<input type="date" value={vm.start} onChange={e => vm.setStart(e.target.value)} /></label><label>Hasta<input type="date" value={vm.end} onChange={e => vm.setEnd(e.target.value)} /></label></div>}
@@ -22,6 +24,15 @@ export default function AdminMonitoringPage() {
     {(vm.resource.error || vm.error) && <div role="alert"><p>{vm.resource.error || vm.error}</p><button onClick={vm.resource.reload}>Volver a consultar</button></div>}
     {vm.message && <p role="status">{vm.message}</p>}
     {data && <>
+      {vm.section==='ai-limits' && <section className="ai-policy-panel" aria-label="Configurar consultas diarias de IA">
+        <p>{data.rule}</p>
+        <div className="monitoring-stats"><article><small>Respuestas de IA entregadas hoy</small><strong>{format(data.completed_today)}</strong></article><article><small>Cuentas que usaron IA hoy</small><strong>{format(data.accounts_today)}</strong></article></div>
+        {vm.policyDraft && <form onSubmit={vm.saveAILimits}><fieldset disabled={vm.busy}><legend>Consultas por persona y por día</legend><div className="ai-policy-fields">
+          <label>Plan Free<input type="number" min="1" max="1000" required value={vm.policyDraft.free} onChange={event=>vm.setPolicyDraft({...vm.policyDraft,free:event.target.value})}/><small>Para explorar y hacer preguntas puntuales.</small></label>
+          <label>Plan Pro<input type="number" min={Number(vm.policyDraft.free)+1} max="10000" required value={vm.policyDraft.pro} onChange={event=>vm.setPolicyDraft({...vm.policyDraft,pro:event.target.value})}/><small>Debe incluir más consultas que Free.</small></label>
+        </div><p>Se renuevan cada medianoche, hora de Lima. Cambiar el límite conserva las consultas usadas hoy.</p><div className="account-actions"><button className="primary-action" type="submit">{vm.busy ? 'Guardando…' : 'Guardar límites'}</button><button type="button" onClick={vm.resource.reload}>Actualizar límites</button></div></fieldset></form>}
+        <aside className="ai-policy-note"><strong>Dos controles diferentes</strong><p>Estos límites corresponden a cada cuenta. El presupuesto general protege toda la plataforma y también puede detener nuevas llamadas, aunque una persona todavía tenga consultas disponibles.</p><button onClick={()=>vm.choose('budgets')}>Revisar presupuesto general →</button></aside>
+      </section>}
       {vm.section === 'ai' && <>
         <div className="monitoring-stats"><article><small>Llamadas al motor</small><strong>{format(data.calls)}</strong></article><article><small>Sin tarifa calculable</small><strong>{format(data.unpriced_calls)}</strong></article>
           <article><small>Coste estimado</small><strong>{data.estimated_costs.length ? data.estimated_costs.map(row => `${row.currency} ${row.amount}`).join(' · ') : 'No calculado'}</strong></article></div>

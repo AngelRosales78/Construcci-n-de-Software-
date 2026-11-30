@@ -7,6 +7,43 @@
   --fs-radius:12px; --fs-space:28px;
 }
 body { background:var(--paper); color:var(--ink); }
+/* Calmer editorial hierarchy and visible administration. */
+.workspace-shell .workspace-content h1 { font-weight:500; letter-spacing:-.025em; }
+.workspace-shell .workspace-content .clarity-hero h1 { font-weight:500; font-size:clamp(32px,3.2vw,44px); line-height:1.16; }
+.workspace-shell .workspace-content .workspace-page .company-dashboard .dashboard-title h1 { font-weight:500; font-size:clamp(28px,2.6vw,36px); letter-spacing:-.025em; }
+.workspace-shell .workspace-content .workspace-page .company-dashboard .altman-reading h3 { font-weight:500; font-size:clamp(26px,2.6vw,36px); letter-spacing:-.025em; }
+.workspace-shell .workspace-content .workspace-page .company-dashboard .altman-score { font-weight:500; font-variant-numeric:tabular-nums; }
+.workspace-shell .workspace-sidebar { overflow-y:auto; }
+.workspace-shell .workspace-sidebar .admin-nav-entry { background:#355343; color:#fffdf8; }
+.workspace-shell .admin-header-link { font-size:14px; font-weight:600; color:var(--primary); white-space:nowrap; text-underline-offset:5px; }
+.workspace-content .admin-destinations a { align-items:center; gap:20px; min-height:124px; }
+.workspace-content .admin-destinations a > div { display:grid; gap:9px; }
+.workspace-content .admin-destinations strong { font:500 23px/1.25 var(--display-font); }
+.workspace-content .admin-destinations small { font:400 15px/1.5 var(--body-font); color:var(--ink-soft); max-width:36ch; }
+.workspace-content .ai-policy-panel { max-width:840px; margin-top:26px; }
+.ai-policy-panel fieldset { border:1px solid var(--rule); padding:24px; border-radius:10px; margin:24px 0; }
+.ai-policy-panel legend { font-size:19px; padding:0 8px; }
+.ai-policy-fields { display:grid; grid-template-columns:1fr 1fr; gap:28px; }
+.ai-policy-fields label { display:grid; gap:10px; font-weight:600; }
+.ai-policy-fields input { padding:12px; border:1px solid #aeb7a7; border-radius:6px; background:var(--paper-white); color:var(--ink); font:500 28px/1.3 var(--body-font); width:100%; }
+.ai-policy-fields small { font-weight:400; font-size:14px; color:var(--ink-soft); }
+.ai-policy-note { padding:20px; background:var(--sage); border-radius:8px; }
+.ai-allowance { padding:18px 0; border-bottom:1px solid var(--rule); display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; }
+.ai-allowance > div { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.ai-allowance strong { font:500 15px/1.5 var(--body-font); }
+.ai-allowance p { flex-basis:100%; order:3; max-width:75ch; margin:0; font-size:14px; color:var(--ink-soft); }
+.ai-plan-label { font:600 12px/1.4 var(--body-font); border:1px solid var(--rule); border-radius:4px; padding:3px 7px; }
+.ai-allowance a { font-size:14px; color:var(--primary); text-underline-offset:4px; }
+.ai-allowance.is-compact { padding:0 0 8px; border:0; gap:5px 12px; }
+.ai-allowance.is-compact strong { font-size:13px; }
+.ai-allowance.is-compact a { font-size:13px; }
+.workspace-content .plan-ai-benefit { background:var(--sage); }
+@media(max-width:760px) {
+ .ai-policy-fields { grid-template-columns:1fr; }
+ .ai-policy-panel fieldset { padding:16px; }
+ .workspace-shell .admin-header-link { font-size:12px; }
+ .workspace-shell .workspace-account { gap:8px; }
+}
 button,a,input,select,textarea { -webkit-tap-highlight-color:transparent; }
 .workspace-shell { grid-template-columns:224px minmax(0,1fr); }
 .workspace-shell .workspace-sidebar { width:224px; padding:28px 14px; }

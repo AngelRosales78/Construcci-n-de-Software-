@@ -9,7 +9,7 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 import uuid
 from django.utils import timezone
-from .monitoring_models import AITariff, AIUsage, ProviderBudget, BudgetWindow, SystemErrorLog
+from .monitoring_models import AITariff, AIUsage, ProviderBudget, BudgetWindow, SystemErrorLog, AIPlanPolicy, AIInteraction
 from django.core.validators import MinValueValidator
 from decimal import Decimal
 from django.contrib.postgres.indexes import GinIndex
