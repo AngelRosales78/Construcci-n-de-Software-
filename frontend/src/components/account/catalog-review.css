@@ -1,0 +1,19 @@
+.workspace-shell .workspace-content .catalog-review {padding:24px;margin:26px 0;background:var(--paper-white);border:1px solid var(--rule);border-radius:8px;}
+.catalog-review-heading {display:flex;align-items:end;justify-content:space-between;gap:24px;}
+.workspace-shell .workspace-content .catalog-review h2 {font:500 26px/1.3 var(--display-font);margin:8px 0 0;}
+.catalog-review-heading > p {max-width:38ch;margin:0;font:400 14px/1.6 var(--body-font);color:var(--ink-soft);}
+.catalog-review-heading strong {color:var(--ink);font-weight:500;}
+.workspace-shell .workspace-content .catalog-review-help {font:400 13px/1.6 var(--body-font);color:var(--ink-soft);margin:16px 0;max-width:85ch;}
+.catalog-review-filters {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+.workspace-shell .workspace-content .catalog-review-filters > button {display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:12px 14px;text-align:left;border:1px solid var(--rule);background:var(--paper-white);color:var(--ink);font:400 14px/1.4 var(--body-font);}
+.catalog-review-filters strong {font:400 21px/1.3 var(--data-font);}
+.workspace-shell .workspace-content .catalog-review-filters > button[aria-pressed=true] {background:var(--ink);color:var(--paper-white);border-color:var(--ink);}
+.workspace-shell .workspace-content .catalog-review-filters > button:disabled {opacity:.55;box-shadow:none;}
+.workspace-shell .workspace-content .catalog-review-tags {display:flex;flex-wrap:wrap;gap:5px;list-style:none;margin:10px 0 0;padding:0;max-width:240px;}
+.catalog-review-tags li {padding:3px 6px;background:var(--paper);color:var(--primary);border:1px solid var(--rule);border-radius:3px;font:400 11px/1.5 var(--body-font);}
+@media(max-width:760px) {
+ .workspace-shell .workspace-content .catalog-review {padding:20px;}
+ .catalog-review-heading {align-items:start;flex-direction:column;gap:12px;}
+ .catalog-review-filters {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .workspace-shell .workspace-content .catalog-review-filters > button {flex-direction:column;align-items:start;gap:8px;font-size:13px;}
+}

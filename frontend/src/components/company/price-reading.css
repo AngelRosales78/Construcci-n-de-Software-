@@ -1,0 +1,27 @@
+.workspace-shell .workspace-content .price-chart .chart-reading-intro {font:400 15px/1.65 var(--body-font);color:#e1e7d9;max-width:72ch;margin:12px 0 22px;}
+.workspace-shell .workspace-content .price-range-summary {padding:14px 0;margin:12px 0 16px;border-block:1px solid #ffffff30;}
+.price-range-summary > p {font:500 13px/1.5 var(--body-font);color:#d7dfcd;margin:0 0 18px;}
+.price-range-summary dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:0 0 16px;}
+.price-range-summary dt {font:400 13px/1.5 var(--body-font);color:#d7dfcd;margin-bottom:8px;}
+.price-range-summary dd {font:400 clamp(20px,2.1vw,28px)/1.3 var(--data-font);color:var(--paper-white);margin:0;}
+.price-range-summary dd > span {font:400 12px/1.5 var(--body-font);}
+.price-range-summary time,.price-range-summary dd small {display:block;font:400 12px/1.6 var(--body-font);color:#d7dfcd;margin-top:8px;}
+.price-range-summary > small {display:block;font:400 12px/1.6 var(--body-font);color:#d7dfcd;}
+.workspace-shell .workspace-content .price-chart .chart-axis-guide {display:flex;align-items:center;flex-wrap:wrap;gap:12px 22px;padding:12px 0;margin-bottom:16px;}
+.chart-axis-guide > span {font:400 13px/1.5 var(--body-font);color:#d7dfcd;}
+.workspace-shell .workspace-content .price-chart :is(.chart-axis-guide,.chart-session-actions) button {min-height:40px;padding:9px 12px;font:500 13px/1.4 var(--body-font);color:var(--paper-white);background:#ffffff0c;border:1px solid #ffffff50;border-radius:5px;}
+.chart-axis-guide > button {margin-left:auto;}
+.workspace-shell .workspace-content .price-chart .chart-inspection {display:flex;align-items:center;justify-content:flex-start;gap:18px;flex-wrap:wrap;margin:8px 0 14px;padding:0;}
+.workspace-shell .workspace-content .price-chart .chart-inspection > div {display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.workspace-shell .workspace-content .price-chart .chart-inspection strong {font-size:24px;line-height:1.3;}
+.workspace-shell .workspace-content .price-chart .chart-inspection time {font-size:13px;}
+.workspace-shell .workspace-content .price-chart .chart-session-actions {display:flex;gap:12px;flex-wrap:wrap;margin:14px 0 20px;}
+.workspace-shell .workspace-content .price-chart .chart-session-actions button:disabled {opacity:.45;cursor:not-allowed;}
+@media(max-width:760px) {
+ .price-range-summary dl {grid-template-columns:minmax(0,1fr);gap:18px;}
+ .price-range-summary dl > div {padding-bottom:14px;border-bottom:1px solid #ffffff20;}
+ .price-range-summary dl > div:last-child {border:0;}
+ .price-range-summary dd {font-size:24px;}
+ .workspace-shell .workspace-content .price-chart .chart-axis-guide {flex-direction:column;align-items:start;}
+ .chart-axis-guide > button {margin-left:0;}
+}

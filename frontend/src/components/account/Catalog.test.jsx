@@ -24,6 +24,21 @@ beforeEach(() => {
 afterEach(() => { cleanup(); localStorage.clear() })
 const open = () => render(<MemoryRouter><AdminCompaniesPage /></MemoryRouter>)
 
+it('filtra pendientes de la página sin confundirlos con el total ni modificar empresas',async()=>{
+ const complete={...company,id:8,ticker:'FULL',name:'Empresa completa',description:'Reseña cargada.',coverage:{...company.coverage,summary_fields:5,price_as_of:'2024-12-31'}}
+ api.get.mockImplementation(path=>Promise.resolve({data:path.includes('/companies/sectors/') ? {sectors:[]} : {count:64,results:[company,complete],pilot:{selected:15,target:15}}}))
+ open();await screen.findByText('Empresa completa · FULL')
+ expect(screen.getByText('1 de 2')).toBeTruthy()
+ const calls=api.get.mock.calls.length
+ fireEvent.click(screen.getByRole('button',{name:/Reseña pendiente/}))
+ expect(screen.queryByText('Empresa completa · FULL')).toBeNull()
+ expect(screen.getByText('Microsoft · MSFT')).toBeTruthy()
+ expect(api.get.mock.calls.length).toBe(calls)
+ expect(api.patch).not.toHaveBeenCalled();expect(api.post).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:/Todas en esta página/}))
+ expect(screen.getByText('Empresa completa · FULL')).toBeTruthy()
+})
+
 it('distingue piloto y cobertura sin inventar precios ni fuentes', async () => {
   open()
   await screen.findByText('Microsoft · MSFT')

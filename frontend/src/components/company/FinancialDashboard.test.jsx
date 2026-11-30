@@ -12,6 +12,24 @@ vi.mock('../../services/api',()=>({default:{get:vi.fn()}}))
 vi.mock('highcharts/highstock',()=>({default:{}}))
 vi.mock('highcharts-react-official',()=>({default:({options})=><div data-testid="chart" data-points={options.series[0].data.length} data-crosshair={options.xAxis.crosshair} data-zoom={options.chart.zooming.type}/>}))
 afterEach(()=>{cleanup();vi.resetAllMocks()})
+
+it('no dibuja una serie que mezcle monedas distintas',async()=>{
+ api.get.mockResolvedValue({data:{history:[{date:'2025-01-02',price:10},{date:'2025-01-03',price:30}],sources:['Fixture'],currencies:['USD','PEN']}})
+ render(<MemoryRouter><PriceChart/></MemoryRouter>)
+ expect((await screen.findByRole('alert')).textContent).toContain('monedas distintas')
+ expect(screen.queryByTestId('chart')).toBeNull()
+ expect(screen.queryByRole('slider')).toBeNull()
+})
+
+it('recupera un historial fallido conservando el rango de consulta',async()=>{
+ api.get.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce({data:{history:[{date:'2025-01-02',price:10}],sources:['Fixture'],currencies:['USD']}})
+ render(<MemoryRouter initialEntries={['/company/DATA?range=6M']}><Routes><Route path="/company/:ticker" element={<PriceChart/>}/></Routes></MemoryRouter>)
+ await screen.findByRole('alert')
+ fireEvent.click(screen.getByRole('button',{name:'Reintentar historial'}))
+ await screen.findByTestId('chart')
+ expect(api.get).toHaveBeenCalledTimes(2)
+ expect(api.get.mock.calls.every(([url])=>url==='/companies/DATA/history/?range=6M')).toBe(true)
+})
 it('conserva las fechas independientes de valoración bursátil y balance', () => {
  render(<MetricCards company={{per:15.9,roe:35.7,field_sources:{
   per:{as_of:'2026-10-26',source:'https://finance.yahoo.com/quote/GOOGL/',method:'Valoración reportada'},

@@ -11,6 +11,7 @@ export function usePriceChartViewModel() {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [attempt,setAttempt]=useState(0)
   useEffect(() => {
     let active = true
     setLoading(true)
@@ -21,6 +22,6 @@ export function usePriceChartViewModel() {
       .catch(() => { if (active) setError('No se pudo cargar el historial de precios.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
-  }, [ticker, period])
-  return { ticker, period, setPeriod, data, loading, error }
+  }, [ticker, period,attempt])
+  return { ticker, period, setPeriod, data, loading, error,retry:()=>setAttempt(value=>value+1) }
 }

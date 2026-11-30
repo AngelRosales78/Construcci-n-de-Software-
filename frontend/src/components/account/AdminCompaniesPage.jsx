@@ -8,6 +8,7 @@ import MarketDataControls from './MarketDataControls'
 import { sectorLabel } from '../../utils/financialPresentation'
 import './account.css'
 import PageHeading from '../shared/PageHeading'
+import CatalogReview,{catalogIssues,reviewTypes} from './CatalogReview'
 
 const metricNames = { market_cap: 'Capitalización', per: 'PER', roe: 'ROE', beta: 'Beta', dividend_yield: 'Rendimiento por dividendo' }
 const updateStates = { succeeded: 'Completada', running: 'En curso', failed: 'Fallida' }
@@ -17,8 +18,10 @@ export default function AdminCompaniesPage() {
   const market = useMarketDataViewModel(vm.resource.owner, vm.resource.reload)
   const appliedQuery = vm.params.get('q') || ''
   const [query, setQuery] = useState(appliedQuery)
+  const [review,setReview]=useState('all')
   useEffect(() => setQuery(appliedQuery), [appliedQuery])
   const sectors = [...(vm.sectors.data?.sectors || [])].sort((a,b) => sectorLabel(a.value,a.label).localeCompare(sectorLabel(b.value,b.label),'es'))
+  const rows=(vm.resource.data?.results || []).filter(company=>review==='all'||catalogIssues(company).includes(review))
   return <WorkspaceLayout><div className="account-page">
     <Link to="/admin-panel">Volver a administración</Link><PageHeading eyebrow="ADMINISTRACIÓN · CATÁLOGO" title="Empresas y datos" icon="financials" description="Administra el catálogo y comprueba qué datos tiene cada empresa."/>
     <MarketDataControls market={market} sectors={sectors} usage={vm.resource.data?.market_provider} />
@@ -38,10 +41,12 @@ export default function AdminCompaniesPage() {
     {vm.resource.data && <>
       <p>{vm.resource.data.count} empresas encontradas · {vm.resource.data.pilot.selected} de {vm.resource.data.pilot.target} seleccionadas para el piloto.</p>
       <p className="catalog-note">La selección piloto es una propuesta. Pertenecer al catálogo o al piloto no significa tener indicadores completos. Las fechas corresponden a datos importados.</p>
+      <CatalogReview companies={vm.resource.data.results} selected={review} onSelect={setReview}/>
       <div className="account-table"><table><thead><tr><th>Empresa</th><th>Estado</th><th>Cobertura y procedencia</th><th>Acciones</th></tr></thead>
-        <tbody>{vm.resource.data.results.map(company => <tr key={company.id}>
+        <tbody>{rows.map(company => <tr key={company.id}>
           <td><Link to={`/company/${encodeURIComponent(company.ticker)}`}>{company.name} · {company.ticker}</Link>
-            <small>{sectorLabel(company.sector,company.sector_display)}{company.is_pilot ? ' · Piloto' : ''}</small></td>
+            <small>{sectorLabel(company.sector,company.sector_display)}{company.is_pilot ? ' · Piloto' : ''}</small>
+            <ul className="catalog-review-tags" aria-label={`Por revisar en ${company.ticker}`}>{catalogIssues(company).map(key=><li key={key}>{reviewTypes.find(type=>type[0]===key)[1]}</li>)}</ul></td>
           <td><span className={`catalog-state ${company.is_active ? 'active' : 'inactive'}`}>{company.is_active ? 'Activa' : 'Inactiva'}</span></td>
           <td><div>Resumen: {company.coverage.summary_fields}/{company.coverage.summary_total} indicadores · {company.coverage.summary_as_of || 'Sin balance de resumen'}</div>
             <div>Ejercicios: {company.coverage.fiscal_years.join(', ') || 'Sin estados anuales'}</div>
@@ -59,6 +64,7 @@ export default function AdminCompaniesPage() {
             <button disabled={vm.busy || market.busy} onClick={() => market.chooseRefresh(company)}>Actualizar precios {company.ticker}</button></td>
         </tr>)}</tbody></table></div>
       {!vm.resource.data.results.length && <p>No hay empresas con esos filtros.</p>}
+      {!!vm.resource.data.results.length&&!rows.length && <p role="status">No hay coincidencias con este pendiente en la página actual. Elige «Todas en esta página» o consulta otra página.</p>}
       <div className="account-actions"><button disabled={!vm.resource.data.previous || vm.resource.loading} onClick={() => vm.go(-1)}>Anterior</button>
         <span>Página {vm.params.get('page') || 1}</span><button disabled={!vm.resource.data.next || vm.resource.loading} onClick={() => vm.go(1)}>Siguiente</button></div>
     </>}

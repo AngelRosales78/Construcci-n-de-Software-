@@ -28,10 +28,10 @@ afterEach(cleanup)
 
 it('restaura selección desde URL, consulta el ejercicio e intercambia y quita empresas', async () => {
   mount('/compare?a=AAA&b=BBB&fiscal_year=2024')
-  await screen.findByRole('heading', { name: 'AAA y BBB · FY2024' })
+  await screen.findByRole('heading', { name: 'AAA y BBB · Balance de 2024' })
   expect(api.get).toHaveBeenCalledWith('/compare/?a=AAA&b=BBB&fiscal_year=2024')
   fireEvent.click(screen.getByRole('button', { name: 'Intercambiar A y B' }))
-  await screen.findByRole('heading', { name: 'BBB y AAA · FY2024' })
+  await screen.findByRole('heading', { name: 'BBB y AAA · Balance de 2024' })
   expect(screen.getByLabelText('Dirección').textContent).toContain('a=BBB&b=AAA')
   fireEvent.click(screen.getByRole('button', { name: 'Quitar empresa A' }))
   await waitFor(() => expect(screen.queryByRole('region', { name: 'Resultado de la selección' })).toBeNull())
@@ -55,7 +55,7 @@ it('permite búsqueda con teclado y rechaza una empresa repetida', async () => {
   fireEvent.change(input, { target: { value: 'empresa' } })
   await screen.findByRole('option', { name: 'BBB Empresa Beta' })
   fireEvent.keyDown(input, { key: 'ArrowDown' }); fireEvent.keyDown(input, { key: 'ArrowDown' }); fireEvent.keyDown(input, { key: 'Enter' })
-  await screen.findByRole('heading', { name: 'AAA y BBB · FY2024' })
+  await screen.findByRole('heading', { name: 'AAA y BBB · Balance de 2024' })
 })
 
 it('descarta una consulta anterior al cambiar la selección', async () => {
@@ -65,9 +65,9 @@ it('descarta una consulta anterior al cambiar la selección', async () => {
   mount('/compare?a=AAA&b=BBB&fiscal_year=2024')
   await waitFor(() => expect(finishOld).toBeTypeOf('function'))
   fireEvent.click(screen.getByRole('button', { name: 'Intercambiar A y B' }))
-  await screen.findByRole('heading', { name: 'BBB y AAA · FY2024' })
+  await screen.findByRole('heading', { name: 'BBB y AAA · Balance de 2024' })
   await act(async () => finishOld(payload('AAA', 'BBB')))
-  expect(screen.queryByRole('heading', { name: 'AAA y BBB · FY2024' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'AAA y BBB · Balance de 2024' })).toBeNull()
 })
 
 it('conserva la URL ante un fallo y reintenta sin cambiar empresas', async () => {
@@ -79,7 +79,7 @@ it('conserva la URL ante un fallo y reintenta sin cambiar empresas', async () =>
   expect(screen.getByLabelText('Dirección').textContent).toContain('a=AAA&b=BBB')
   failing = false
   fireEvent.click(screen.getByRole('button', { name: 'Reintentar consulta' }))
-  await screen.findByRole('heading', { name: 'AAA y BBB · FY2024' })
+  await screen.findByRole('heading', { name: 'AAA y BBB · Balance de 2024' })
 })
 
 it('no sustituye un año inválido ni acepta datos de otra selección', async () => {
@@ -88,6 +88,6 @@ it('no sustituye un año inválido ni acepta datos de otra selección', async ()
   expect((await screen.findByRole('alert')).textContent).toContain('fechas futuras')
   expect(api.get.mock.calls.some(([url]) => url.startsWith('/compare/'))).toBe(false)
   api.get.mockImplementation(url => Promise.resolve(url === '/user/subscription/' ? access('pro') : payload('WRONG', 'BBB')))
-  fireEvent.change(screen.getByLabelText('Ejercicio fiscal de cierre'), { target: { value: '2024' } })
+  fireEvent.change(screen.getByLabelText('Año del balance'), { target: { value: '2024' } })
   expect((await screen.findByRole('alert')).textContent).toContain('No se pudo consultar')
 })

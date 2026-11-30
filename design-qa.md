@@ -2,6 +2,26 @@
 
 final result: passed
 
+## Recorrido simulado de primera visita · comparador, precios y administración
+
+Se actuó como una persona que empieza a leer empresas: identificar una empresa, entender la clasificación, explorar un precio histórico, intentar una comparación y encontrar información por revisar. Es una evaluación simulada del asistente, no un estudio con un participante humano. Las capturas antes/después pertenecen a esta revisión, en sesiones locales de Chrome con las mismas cuentas y rutas.
+
+| Paso | Duda observada | Resultado |
+|---|---|---|
+| 1. Inicio y empresa | ¿Por dónde empiezo? ¿La clasificación es una nota sobre diez? | La guía visible y el contexto del balance ya proporcionan orientación. Se conservaron. Evidencia `before/01-inicio.png` y `02-empresa.png`. |
+| 2. Precios | ¿Qué representan los ejes? ¿El cambio corresponde a todo el rango o al zoom? | Se añadieron resumen de extremos con fechas, explicación de los ejes, variación histórica acotada al rango, controles de fecha y restablecer vista. Evidencia `after/03-precios.png` y `04-precios-6m.png`. |
+| 3. Comparación | ¿Por qué aparecen dos notas si dice que no son comparables? ¿Qué significa FY? | Se explicó la compatibilidad por área, se agruparon causas y se sustituyó FY en la cabecera por Balance de. La tabla completa permanece disponible. Evidencia `after/07-diferencias.png`. |
+| 4. Administración | ¿Qué reviso primero entre todas las filas? | Filtros de pendientes calculados sobre la página cargada, con alcance explícito y etiquetas en cada empresa. Evidencia `after/09-pendientes.png`. |
+| 5. IA | ¿Responde el modelo desde casa? | Prueba aplazada por indicación del usuario. No se llamó al proveedor, no se cambió su conexión y los recorridos registran cero envíos al asistente. |
+
+Los archivos están en `../output/beginner-walkthrough/`. Se abrieron e inspeccionaron las capturas guardadas de precios, resultados, pendientes y vistas a 390 px. Se comprobó distribución a 1440/1280/768/390/320 px; las tablas conservan su desplazamiento interno. Esto no acredita conformidad completa de accesibilidad.
+
+El caso AAPL/MSFT de 2024 mantiene 0 de 5 pilares comparables; no se forzaron notas ni compatibilidad. Una segunda selección real, GOOGL/META de 2024, permitió 4 de 5 áreas; se verificó la presentación de diferencias y del área no comparable. Captura `comparacion-googl-meta.png` y resultado `chart-stress-after.json`.
+
+Durante el recorrido se reprodujo un fallo intermitente de Highcharts: al cambiar el rango, un frame intentaba redimensionar una instancia destruida. Se corrigió comprobando carga, contenido y conexión de los contenedores antes del reflow. El caso reprodujo 4 errores en 12 ciclos antes del arreglo; `tools/verify_chart_lifecycle.cjs` completó los 12 ciclos después sin errores, incluyendo cambios de rango, sesiones y tamaño.
+
+Validación final: 180 pruebas web aprobadas y compilación de producción correcta. Pruebas añadidas para variaciones con ceros/ausencias/monedas distintas, comparación incompatible, filtro administrativo local y recuperación de errores de historial. `tools/verify_beginner_walkthrough.cjs --after` aprobó los controles y no registró errores ni envíos al asistente. Los tests unitarios del chat usan dobles locales; no prueban la respuesta real del modelo del instituto. No se editaron Android, proveedores, backend, balances, precios o suscripciones.
+
 ## Claridad y primera lectura
 
 Se mejoró el recorrido existente para personas que empiezan. Inicio presenta tres pasos visibles, recientes usa nombres y logos legibles, el catálogo muestra «Ver ficha» y la empresa presenta su negocio antes del puntaje. El extracto proviene de la reseña cargada y permite abrir el contenido completo. No se han añadido cifras, descripciones ni clasificaciones financieras.
