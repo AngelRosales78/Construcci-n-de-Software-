@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import pytest
 import os
 from unittest.mock import patch
 from django.test import TestCase
@@ -53,3 +54,24 @@ class CompanyReportTests(TestCase):
         self.assertEqual(result.status_code,200)
         self.assertEqual(result.data['count'],1)
         self.assertEqual(result.data['results'][0]['ticker'],'TEST')
+
+
+@pytest.mark.django_db
+def test_report_carries_the_same_structured_notes_and_figures_as_the_pillars():
+    """Android presenta tarjetas con estos datos en lugar de párrafos."""
+    from datetime import date
+    from .models import AnnualFinancialStatement, Company
+    from .analysis_views import company_report
+    company = Company.objects.create(ticker='TEST', name='Prueba', sector='technology')
+    AnnualFinancialStatement.objects.create(company=company, fiscal_year=2024, period_start=date(2024, 1, 1), period_end=date(2024, 12, 31),
+        filed=date(2025, 2, 1), source_url='https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json', accession='0000320193-25-000001', snapshot_sha256='a' * 64,
+        components={'current_assets': {'value': '150', 'tag': 'AssetsCurrent'}, 'current_liabilities': {'value': '100', 'tag': 'LiabilitiesCurrent'}})
+    for level in ('simple', 'technical'):
+        report = company_report(company, 2024, level)
+        section = next(s for s in report['pillars'] if s['pillar_id'] == 'liquidity')
+        assert [m['id'] for m in section['metrics']] == section['metric_ids']
+        ratio = section['metrics'][0]
+        assert ratio['id'] == 'current_ratio' and ratio['display_value'] == '1,50' and ratio['formula_display']
+        assert section['metrics'][1]['status'] == 'unavailable' and section['metrics'][1]['explanation']
+        assert section['score'] == {'status': 'unavailable', 'value': None, 'display_value': 'No disponible'}
+        assert report['overall_score']['status'] == 'unavailable' and report['overall_score']['value'] is None

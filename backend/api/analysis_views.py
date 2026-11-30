@@ -40,6 +40,9 @@ def company_report(company, year, level):
             lines.append(line)
         refs = [m['id'] for m in metrics]
         sections.append({'pillar_id': pillar['id'], 'text': ' '.join(lines), 'metric_ids': refs,
+                         'score': {key: pillar['score'].get(key) for key in ('status', 'value', 'display_value')},
+                         'metrics': [{key: m.get(key) for key in ('id', 'label', 'status', 'value', 'display_value', 'unit',
+                                                                  'formula_display', 'explanation')} for m in metrics],
                          'availability': {m['id']: m['status'] for m in metrics},
                          'academic_signal': 'sin nota' if pillar['score'].get('value') is None else 'alta' if float(pillar['score']['value']) >= 75 else 'baja' if float(pillar['score']['value']) < 50 else 'intermedia'})
         score = pillar['score'].get('value')
@@ -58,6 +61,7 @@ def company_report(company, year, level):
             'summary': [f"{company.name} ({company.ticker}), ejercicio fiscal {year}, en {current.currency}. El análisis usa los componentes del informe anual indicado en las fuentes.",
                         'Las notas son una escala académica del proyecto. No representan una clasificación sectorial ni una recomendación de inversión.'] + ([current.reporting_note] if current.reporting_note else []),
             'pillars': sections, 'strengths': strengths[:5], 'risks': risks[:5],
+            'overall_score': {key: data['overall_score'].get(key) for key in ('status', 'value', 'display_value')},
             'sources': [{'label': f'Informe anual {year} · SEC', 'url': current.source_url}]}
 
 class CompanyAnalysisView(generics.GenericAPIView):

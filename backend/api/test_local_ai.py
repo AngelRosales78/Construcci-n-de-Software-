@@ -30,6 +30,9 @@ class LocalAiTests(TestCase):
         self.assertEqual(provider.call_count,5)
         self.assertEqual(cached['generation_mode'],'ai')
         self.assertIn('2,00',report['pillars'][0]['text'])
+        # La explicación viaja aparte para que Android no tenga que separarla del párrafo.
+        self.assertTrue(report['pillars'][0]['text'].startswith(report['pillars'][0]['explanation']))
+        self.assertNotIn('2,00',report['pillars'][0]['explanation'])
         self.assertEqual(report['provider'],'ollama-local:fixture-model')
     @patch.dict(os.environ, {'LOCAL_AI_MODEL':'fixture-model'})
     def test_model_cannot_inject_numerical_claim(self):

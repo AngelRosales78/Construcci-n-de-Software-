@@ -82,7 +82,8 @@ def optional_local_ai(report):
             if not isinstance(value, str) or not 40 <= len(value) <= 900 or re.search(r'\d|https?://', value):
                 raise ValueError('Unverified numerical claim or invalid format')
         cache.set(cache_key, explanations, timeout=1800)
-        report['pillars'] = [section | {'text': explanations[section['pillar_id']] + '\n\nIndicadores verificados: ' + section['text']}
+        report['pillars'] = [section | {'explanation': explanations[section['pillar_id']],
+                                        'text': explanations[section['pillar_id']] + '\n\nIndicadores verificados: ' + section['text']}
                              for section in report['pillars']]
         report['generation_mode'] = 'ai'
         report['provider'] = 'ollama-local:' + model

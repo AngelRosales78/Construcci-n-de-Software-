@@ -23,7 +23,8 @@ fun validAnalysis(data: AnalysisResponse,ticker: String,request: AnalysisRequest
         data.validation?.status=="passed" && !data.validation.checked_at.isNullOrBlank() &&
         paragraphs.size in 1..3 && paragraphs.all{it.isNotBlank() && it.length<=6000} &&
         sections.size==5 && sections.map{it.pillar_id}.toSet()==pillarLabels.keys &&
-        sections.all{!it.text.isNullOrBlank() && it.text.length<=6000 && validRefs(it.metric_ids) && it.metric_ids.orEmpty().all { id -> id in pillarMetricIds[it.pillar_id].orEmpty() }} &&
+        sections.all{!it.text.isNullOrBlank() && it.text.length<=6000 && validRefs(it.metric_ids) && it.metric_ids.orEmpty().all { id -> id in pillarMetricIds[it.pillar_id].orEmpty() } &&
+            it.metrics.orEmpty().all { m -> m.id in pillarMetricIds[it.pillar_id].orEmpty() } && (it.explanation?.length ?: 0) <= 2000} &&
         data.strengths.orEmpty().size<=5 && data.risks.orEmpty().size<=5 &&
         (data.strengths.orEmpty()+data.risks.orEmpty()).all{!it.text.isNullOrBlank() && it.text.length<=3000 && validRefs(it.metric_ids)} &&
         !data.sources.isNullOrEmpty() && data.sources.all{safeSourceUrl(it.url)}
