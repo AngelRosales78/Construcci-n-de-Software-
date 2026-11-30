@@ -21,12 +21,12 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.example.sp500auth.data.api.models.*
 
-private val FinancePanel = Color(0xFF1C2024)
-private val FinanceMuted = Color(0xFF9BAAA8)
+private val FinancePanel get() = com.example.sp500auth.ui.common.AppColors.Panel
+private val FinanceMuted get() = com.example.sp500auth.ui.common.AppColors.Muted
 
 @Composable
 private fun AnalysisCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = FinancePanel)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
@@ -36,7 +36,7 @@ fun PillarScreen(navController: NavController, pillarId: String, viewModel: Pill
     var year by rememberSaveable(initialTicker) { mutableStateOf("2024") }
     var selected by rememberSaveable(initialTicker, pillarId) { mutableStateOf(pillarId) }
     LaunchedEffect(initialTicker) { viewModel.load(initialTicker, year) }
-    Scaffold(containerColor = Color(0xFF101416)) { padding ->
+    Scaffold(containerColor = com.example.sp500auth.ui.common.AppColors.Background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { navController.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver a la ficha") }
@@ -141,7 +141,7 @@ fun SectorDetails(reference: SectorReference?) {
 @Composable
 fun MetricDetails(label: String, metric: PillarMetric?, showSector: Boolean = false) {
     var expanded by rememberSaveable(metric?.id){mutableStateOf(false)}
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = FinancePanel)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = FinancePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
             Text(label,style=MaterialTheme.typography.titleMedium)
             Text(metricValue(metric),style=MaterialTheme.typography.headlineSmall)
@@ -149,6 +149,12 @@ fun MetricDetails(label: String, metric: PillarMetric?, showSector: Boolean = fa
             else {
                 if(metric.status!="available") Text(metric.explanation ?: reasonLabel(metric.reason))
                 if(!metric.missing_fields.isNullOrEmpty()) Text("Faltan: ${metric.missing_fields.joinToString()}")
+                metric.assumptions.orEmpty().forEach { note ->
+                    Surface(color = com.example.sp500auth.ui.common.AppColors.Amber.copy(alpha = .14f), shape = RoundedCornerShape(10.dp)) {
+                        Text("Supuesto: $note", color = com.example.sp500auth.ui.common.AppColors.Amber, style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                    }
+                }
                 Text("Fórmula: ${metric.formula_display ?: metric.formula ?: "No informada"}")
                 Text("Periodo: ${metric.period?.start ?: "—"} — ${metric.period?.end ?: "—"}")
                 metric.thresholds?.let {

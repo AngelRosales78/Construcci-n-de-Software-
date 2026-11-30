@@ -82,3 +82,81 @@ class ComparisonView(APIView):
                              'reason': None if available == 5 else 'Revise las fechas y los indicadores disponibles de cada pilar.'})
         response['Cache-Control'] = 'private, no-store'
         return response
+
+
+# ─── Empresas comparables sugeridas (cliente Android) ─────────────────
+
+def _period_scores(year, start, end):
+    """Pilares con nota de cada empresa activa cuyo ejercicio tiene exactamente estas fechas (en caché)."""
+    from django.core.cache import cache
+    from django.db.models import Count, Max
+    from .models import AnnualFinancialStatement, Company
+    stamp = AnnualFinancialStatement.objects.aggregate(n=Count('id'), last=Max('id'))
+    key = f'compare-candidates-v1:{year}:{start}:{end}:{stamp["n"]}:{stamp["last"]}'
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    tickers = AnnualFinancialStatement.objects.filter(fiscal_year=year, period_start=start, period_end=end,
+                                                      company__is_active=True).values_list('company__ticker', flat=True)
+    result = {}
+    for company in Company.objects.filter(ticker__in=list(tickers)).only('ticker', 'name', 'sector', 'market_cap'):
+        data = CompanyPillarsView().for_year(company.ticker, year).data
+        result[company.ticker] = {
+            'name': company.name, 'sector': company.sector, 'sector_display': company.get_sector_display(),
+            'market_cap': str(company.market_cap) if company.market_cap is not None else None,
+            'period': data['period'], 'methodology': data['methodology_version'],
+            'scoring_policy': data['scoring_policy']['version'],
+            'scores': {p['id']: p['score'].get('version') for p in data['pillars'] if p['score'].get('status') == 'available'}}
+    cache.set(key, result, 600)
+    return result
+
+
+def candidates_data(ticker, year, limit=500):
+    """Empresas comparables con `ticker` en `year` según matching-periods-v1: mismas fechas completas
+    y metodología. Orden: más pilares comparables, mismo sector y mayor capitalización."""
+    from django.shortcuts import get_object_or_404
+    from .models import AnnualFinancialStatement, Company
+    company = get_object_or_404(Company, ticker=str(ticker or '').strip().upper())
+    statement = AnnualFinancialStatement.objects.filter(company=company, fiscal_year=year).first()
+    base = {'schema_version': 'compare-candidates-v1', 'a': company.ticker, 'fiscal_year': year,
+            'period': None, 'a_pillars': [], 'total_same_period': 0, 'results': []}
+    if statement is None:
+        available = sorted(AnnualFinancialStatement.objects.filter(company=company).values_list('fiscal_year', flat=True), reverse=True)
+        return base | {'reason': f'{company.ticker} no tiene balance anual para FY{year}.', 'available_years': available[:6]}
+    if not statement.period_start:
+        return base | {'reason': f'El ejercicio FY{year} de {company.ticker} no tiene fecha de inicio verificada; '
+                                 'solo se comparan períodos contables completos e idénticos.'}
+    scores = _period_scores(year, statement.period_start, statement.period_end)
+    own = scores.get(company.ticker, {})
+    results = []
+    for other, info in scores.items():
+        if other == company.ticker or info['methodology'] != own.get('methodology') or info['scoring_policy'] != own.get('scoring_policy'):
+            continue
+        shared = [p for p, version in own.get('scores', {}).items() if info['scores'].get(p) == version]
+        if shared:
+            results.append({'ticker': other, 'name': info['name'], 'sector': info['sector'], 'sector_display': info['sector_display'],
+                            'market_cap': info['market_cap'], 'comparable_pillars': len(shared), 'pillars': shared,
+                            'same_sector': info['sector'] == company.sector})
+    results.sort(key=lambda r: (-r['comparable_pillars'], not r['same_sector'], -Decimal(r['market_cap'] or 0), r['ticker']))
+    reason = None
+    if not own.get('scores'):
+        reason = f'{company.ticker} no tiene notas de pilares para FY{year}; no se puede comparar ese ejercicio.'
+    elif not results:
+        reason = f'Ninguna otra empresa cierra su ejercicio en las mismas fechas que {company.ticker} con pilares disponibles.'
+    return base | {'period': {'start': statement.period_start.isoformat(), 'end': statement.period_end.isoformat()},
+                   'a_pillars': list(own.get('scores', {})), 'total_same_period': len(scores) - 1,
+                   'results': results[:limit], 'reason': reason}
+
+
+class CompareCandidatesView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    def get(self, request):
+        if 'compare' not in subscription(request.user)['features']:
+            raise PermissionDenied('El comparador requiere un plan Pro activo.')
+        year = request.query_params.get('fiscal_year', '')
+        if not re.fullmatch(r'[0-9]{4}', year) or not 1900 <= int(year) <= timezone.localdate().year:
+            raise ValidationError({'fiscal_year': 'Indique un año de cierre válido, sin fechas futuras.'})
+        response = Response(candidates_data(request.query_params.get('a'), int(year)))
+        response['Cache-Control'] = 'private, no-store'
+        return response

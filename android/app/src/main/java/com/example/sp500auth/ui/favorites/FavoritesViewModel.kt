@@ -16,7 +16,7 @@ import javax.inject.Inject
 class FavoritesViewModel internal constructor(private val source: FavoritesDataSource) : ViewModel() {
     @Inject constructor(repository: FavoritesRepository) : this(repository as FavoritesDataSource)
     private var state by mutableStateOf<Resource<List<FavoriteItem>>>(Resource.Empty())
-    private var account by mutableStateOf<String?>(null)
+    private var account: String? = null
     private var job: Job? = null
     private var epoch = 0
     private var working by mutableStateOf(false)

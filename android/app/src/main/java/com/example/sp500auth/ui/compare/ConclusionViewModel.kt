@@ -12,7 +12,7 @@ import javax.inject.Inject
 @HiltViewModel class ConclusionViewModel internal constructor(private val source: ConclusionSource) : ViewModel() {
     @Inject constructor(repository: ConclusionRepository) : this(repository as ConclusionSource)
     private var state by mutableStateOf<Resource<ComparisonConclusion>>(Resource.Empty())
-    private var key by mutableStateOf(""); private var owner by mutableStateOf<String?>(null); private var job: Job? = null
+    private var key = ""; private var owner: String? = null; private var job: Job? = null
     fun state(a: String, b: String, year: String): Resource<ComparisonConclusion> = if (key == "$a/$b/$year" && owner == source.owner()) state else Resource.Empty()
     fun selection(a: String, b: String, year: String) {
         if (key != "$a/$b/$year" || owner != source.owner()) { job?.cancel(); state = Resource.Empty(); key = "$a/$b/$year"; owner = source.owner() }

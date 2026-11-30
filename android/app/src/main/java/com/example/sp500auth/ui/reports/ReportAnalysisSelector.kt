@@ -11,7 +11,7 @@ import androidx.compose.material3.Text
 import androidx.hilt.navigation.compose.hiltViewModel
 
 @HiltViewModel class ReportAnalysisViewModel @Inject constructor(private val source:ReportAnalysisRepository):ViewModel() {
-    private var value by mutableStateOf<Resource<ReportAnalysis>>(Resource.Empty()); private var key by mutableStateOf(""); private var owner by mutableStateOf<String?>(null); private var job:Job?=null
+    private var value by mutableStateOf<Resource<ReportAnalysis>>(Resource.Empty()); private var key=""; private var owner:String?=null; private var job:Job?=null
     fun state(k:String):Resource<ReportAnalysis> = if(key==k && owner==source.owner()) value else Resource.Empty()
     fun clear(k:String) { if(key!=k || owner!=source.owner()) {job?.cancel();key=k;owner=source.owner();value=Resource.Empty()} }
     fun load(a:String,b:String?,year:String,level:String) {

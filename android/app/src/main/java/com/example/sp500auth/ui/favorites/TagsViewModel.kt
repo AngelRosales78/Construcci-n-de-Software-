@@ -10,7 +10,7 @@ import javax.inject.Inject
 
 @HiltViewModel class TagsViewModel internal constructor(private val source:TagsSource):ViewModel(){
     @Inject constructor(repository:TagsRepository):this(repository as TagsSource)
-    private var data by mutableStateOf<Resource<TagsSnapshot>>(Resource.Empty());private var owner by mutableStateOf<String?>(null);private var job:Job?=null
+    private var data by mutableStateOf<Resource<TagsSnapshot>>(Resource.Empty());private var owner:String?=null;private var job:Job?=null
     private var notice by mutableStateOf<String?>(null);private var working by mutableStateOf(false)
     var savedVersion by mutableStateOf(0);private set
     val accountKey get()=source.owner()

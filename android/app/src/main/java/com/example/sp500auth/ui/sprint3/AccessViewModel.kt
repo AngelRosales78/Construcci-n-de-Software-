@@ -11,7 +11,7 @@ import javax.inject.Inject
 @HiltViewModel class AccessViewModel internal constructor(private val source: AccessSource) : ViewModel() {
     @Inject constructor(repository: AccessRepository) : this(repository as AccessSource)
     private var result by mutableStateOf<Resource<AccessInfo>>(Resource.Empty())
-    private var owner by mutableStateOf<String?>(null); private var job: Job? = null
+    private var owner: String? = null; private var job: Job? = null
     val state: Resource<AccessInfo> get() = if (owner == source.owner()) result else Resource.Empty()
     fun load() {
         job?.cancel(); owner = source.owner(); val requested = owner; result = Resource.Loading()

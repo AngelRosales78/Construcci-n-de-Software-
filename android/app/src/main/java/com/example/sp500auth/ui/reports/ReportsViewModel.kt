@@ -16,14 +16,11 @@ import java.io.File
 import javax.inject.Inject
 import com.google.gson.Gson
 
-@HiltViewModel class ReportsViewModel internal constructor(private val source: ReportSource, private val context: Context,private val saved:SavedStateHandle,
-    private val writeFile: (Uri, ByteArray) -> Unit = { uri, bytes ->
-        context.contentResolver.openOutputStream(uri,"w")?.use {it.write(bytes);it.flush()} ?: error("Sin destino")
-    }) : ViewModel() {
+@HiltViewModel class ReportsViewModel internal constructor(private val source: ReportSource, private val context: Context,private val saved:SavedStateHandle) : ViewModel() {
     @Inject constructor(repository:ReportRepository,@ApplicationContext context:Context,saved:SavedStateHandle):this(repository as ReportSource,context,saved)
-    private var owner by mutableStateOf<String?>(saved["report_owner"])
+    private var owner: String? = saved["report_owner"]
     private var task: Job? = null
-    private var polling:Job?=null;private var active=false;private var started=saved.get<Long>("report_started_at") ?: System.currentTimeMillis()
+    private var polling:Job?=null;private var active=false;private var started=System.nanoTime()
     private var current by mutableStateOf<ReportRequest?>(runCatching {Gson().fromJson(saved.get<String>("report_request"),ReportRequest::class.java)}.getOrNull()?.takeIf {runCatching {validReportRequest(it)}.getOrDefault(false)})
     private var last:ReportJob?=null
     var acceptedMillis by mutableStateOf<Long?>(null);private set
@@ -47,7 +44,7 @@ import com.google.gson.Gson
         if(owner!=source.owner()) reset()
         if(current!=null) {message="Ya existe una solicitud. Continúa su seguimiento para evitar duplicados.";return}
         if(!validReportRequest(request)) {owner=source.owner();data=Resource.Error("Revisa los datos de exportación.");return}
-        owner=source.owner();current=request;started=System.currentTimeMillis();saved["report_started_at"]=started;saved["report_request"]=Gson().toJson(request);saved["report_owner"]=owner
+        owner=source.owner();current=request;started=System.nanoTime();saved["report_request"]=Gson().toJson(request);saved["report_owner"]=owner
         submit()
     }
     private fun submit() {
@@ -56,10 +53,10 @@ import com.google.gson.Gson
         val account = owner; data = Resource.Loading()
         task = viewModelScope.launch {
             val result = source.submit(request); coroutineContext.ensureActive()
-            if (account == source.owner()) {acceptedMillis=(System.currentTimeMillis()-started).coerceAtLeast(0);accept(result);monitor()}
+            if (account == source.owner()) {acceptedMillis=(System.nanoTime()-started)/1_000_000;accept(result);monitor()}
         }
     }
-    private fun accept(value:Resource<ReportJob>){data=value;if(value is Resource.Success){last=value.successData;saved["report_id"]=last?.id;if(last?.status=="ready" && readyMillis==null)readyMillis=(System.currentTimeMillis()-started).coerceAtLeast(0)}}
+    private fun accept(value:Resource<ReportJob>){data=value;if(value is Resource.Success){last=value.successData;saved["report_id"]=last?.id;if(last?.status=="ready" && readyMillis==null)readyMillis=(System.nanoTime()-started)/1_000_000}}
     fun resume(){active=true;if(owner!=source.owner()){reset();return};if(current!=null) refresh()}
     fun pause(){active=false;polling?.cancel()}
     private fun monitor(){
@@ -116,7 +113,7 @@ import com.google.gson.Gson
         if (value == null || expectedHash != value.sha256) { discard(uri); message = "La selección cambió; no se guardó el archivo."; return }
         val account = owner; saving = true
         viewModelScope.launch {
-            val ok = withContext(Dispatchers.IO) { runCatching { writeFile(uri,value.bytes) }.isSuccess }
+            val ok = withContext(Dispatchers.IO) { runCatching { context.contentResolver.openOutputStream(uri,"w")?.use { it.write(value.bytes); it.flush() } ?: error("Sin destino") }.isSuccess }
             saving = false
             if (!ok || account != source.owner() || payload?.sha256!=expectedHash) { discard(uri); message = "No se pudo completar el guardado." }
             else { document = uri; message = "PDF guardado correctamente." }

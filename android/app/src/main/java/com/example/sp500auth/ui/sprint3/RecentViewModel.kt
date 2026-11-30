@@ -12,7 +12,7 @@ import javax.inject.Inject
 
 @HiltViewModel class RecentViewModel internal constructor(private val source:RecentSource,private val saved:SavedStateHandle):ViewModel() {
     @Inject constructor(repository:RecentRepository,saved:SavedStateHandle):this(repository as RecentSource,saved)
-    private var owner by mutableStateOf<String?>(saved["recent_owner"]);private var revision=0;private val mutex=Mutex();private val pending=mutableSetOf<String>()
+    private var owner:String?=saved["recent_owner"];private var revision=0;private val mutex=Mutex();private val pending=mutableSetOf<String>()
     private var result by mutableStateOf<Resource<RecentPage>>(Resource.Empty())
     val state:Resource<RecentPage> get()=if(owner==source.owner())result else Resource.Empty()
     fun clear(){revision++;owner=source.owner();result=Resource.Empty();pending.clear();saved["recent_events"]=arrayListOf<String>();saved["recent_owner"]=owner}

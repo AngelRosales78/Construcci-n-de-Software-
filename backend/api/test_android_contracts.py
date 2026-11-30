@@ -44,39 +44,35 @@ def test_defaults_missing_history_is_explicit(market):
     assert market[0].get(URL + 'defaults/').data['reason'] == 'insufficient_history'
 
 
-def test_analysis_post_reuses_validated_get_and_preserves_sources(analysis_case, monkeypatch):
-    # Esta fixture solo tiene liquidez: para probar el adaptador de transporte
-    # usamos una respuesta ya validada y comprobamos que no se altera su contenido.
-    from .analysis_views import CompanyAnalysisView
-    from rest_framework.response import Response
-    result = analysis_case[0].get('/api/v1/companies/MSFT/analysis/?fiscal_year=2024').data
-    for pillar, claim in result['analysis']['pillars'].items():
-        claim['metric_ids'] = [pillar + '_fixture']
-    monkeypatch.setattr(CompanyAnalysisView, 'analyse', lambda *a, **k: Response(result))
-    response = analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
+def test_analysis_post_uses_server_pillars_and_preserves_sources(analysis_case, monkeypatch):
+    # El informe de Android (POST) se arma con los pilares del servidor; no usa el redactor de la web.
+    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    monkeypatch.setattr('api.analysis_views.generate', lambda *a: pytest.fail('El informe de Android no usa el redactor web'))
+    client = analysis_case[0]
+    pillars = client.get('/api/v1/companies/MSFT/pillars/?fiscal_year=2024').data
+    response = client.post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
     data = response.data
     assert response.status_code == 200 and data['schema_version'] == 'analysis-v1'
-    assert data['validation']['status'] == 'passed'
-    assert data['summary'] == [result['analysis']['summary']['text']]
-    assert {p['pillar_id'] for p in data['pillars']} == set(result['analysis']['pillars'])
-    assert [s['url'] for s in data['sources']] == result['sources']
-    assert data['data_as_of'] == result['period']['end']
+    assert data['validation']['status'] == 'passed' and data['generation_mode'] == 'rules'
+    assert [p['pillar_id'] for p in data['pillars']] == [p['id'] for p in pillars['pillars']]
+    urls = {c['source']['url'] for p in pillars['pillars'] for m in p['metrics'] for c in m.get('components', [])}
+    assert {s['url'] for s in data['sources']} <= urls and data['sources']
+    assert data['data_as_of'] == pillars['period']['end']
 
 
-def test_android_analysis_does_not_hide_partial_pillar_context(analysis_case):
-    response = analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
-    assert response.data['reason'] == 'insufficient_pillar_context'
-    assert 'validation' not in response.data
+def test_android_analysis_shows_partial_pillar_context_explicitly(analysis_case, monkeypatch):
+    # Esta fixture solo tiene liquidez: los demás pilares quedan sin nota y el informe lo dice.
+    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    data = analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json').data
+    signals = {p['pillar_id']: p['academic_signal'] for p in data['pillars']}
+    assert signals['profitability'] == 'sin nota' and data['overall_score']['status'] == 'unavailable'
+    assert any('evaluación es parcial' in risk['text'] for risk in data['risks'])
 
 
-def test_android_analysis_rejects_provider_failure_and_fake_figures(analysis_case, monkeypatch):
-    from .test_analysis_validation import valid
-    answer = valid(analysis_case[1])
-    answer['summary']['text'] = 'La liquidez es de 999999 veces.'
-    monkeypatch.setattr('api.analysis_views.generate', lambda *a: answer)
-    response = analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
-    assert response.status_code == 503 and response.data['reason'] == 'unsupported_number'
-    assert not AnalysisRecord.objects.filter(validated=True).exists()
+def test_android_analysis_never_stores_an_unvalidated_web_analysis(analysis_case, monkeypatch):
+    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
+    assert not AnalysisRecord.objects.exists()
 
 
 @pytest.mark.parametrize('bad', [{'fiscal_year': True, 'level': 'simple'}, {'fiscal_year': 9999, 'level': 'simple'},

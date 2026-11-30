@@ -22,9 +22,7 @@ class ReportAnalysisRepository @Inject constructor(remote: ScopedRemote, private
         }
         val request=AnalysisRequest(year,level)
         return when(val result=scoped.call({ data:AnalysisResponse,_ -> validAnalysis(data,a,request) && !data.generated_at.isNullOrBlank() && !data.metrics_version.isNullOrBlank() && !data.data_as_of.isNullOrBlank() }) { token,account -> api.get(a,request,token,account) }) {
-            is Resource.Success -> Resource.Success(ReportAnalysis(a,null,year,level,
-                if(result.successData.summary_origin=="ai") "ai" else if(result.successData.generation_mode=="ai") "mixed" else "rules",
-                "${result.successData.metrics_version}/${result.successData.data_as_of}/${result.successData.generated_at}"))
+            is Resource.Success -> Resource.Success(ReportAnalysis(a,null,year,level,if(result.successData.generation_mode=="ai") "mixed" else "rules","${result.successData.metrics_version}/${result.successData.data_as_of}/${result.successData.generated_at}"))
             else -> Resource.Error(result.message ?: "No hay análisis disponible.")
         }
     }

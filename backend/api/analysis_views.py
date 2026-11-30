@@ -38,32 +38,21 @@ class CompanyAnalysisView(CompanyPillarsView):
         return self.analyse(ticker, request.query_params.get('fiscal_year'), request.query_params.get('level', 'simple'))
 
     def post(self, request, ticker):
-        """Representación analysis-v1 que consume Android; comparte validación y caché."""
+        """Informe analysis-v1 de la app Android: notas por pilar del servidor y, si está configurada,
+        explicaciones de la IA local (Ollama). Sin IA disponible devuelve el informe por reglas."""
         serializer = AndroidAnalysisInput(data=request.data)
         serializer.is_valid(raise_exception=True)
-        response = self.analyse(ticker, **serializer.validated_data)
-        data = response.data
-        if response.status_code != 200 or data.get('status') != 'available':
-            return response
-        content = data['analysis']
-        if any(not claim.get('metric_ids') for claim in content['pillars'].values()):
-            return Response({'status': 'unavailable', 'reason': 'insufficient_pillar_context',
-                             'message': 'Faltan métricas verificables para explicar los cinco pilares.'})
-        return Response({
-            'schema_version': 'analysis-v1', 'ticker': data['ticker'],
-            'fiscal_year': data['fiscal_year'], 'level': data['level'],
-            'metrics_version': data['metrics_version'], 'data_as_of': data['period']['end'],
-            'period': data['period'], 'generated_at': data['generated_at'],
-            'validation': {'status': 'passed', 'checked_at': data['generated_at']},
-            'validation_scope': data['validation_scope'],
-            'summary': [content['summary']['text']],
-            'pillars': [dict(pillar_id=key, **claim) for key, claim in content['pillars'].items()],
-            'strengths': content['strengths'], 'risks': content['risks'],
-            'sources': [{'label': 'Fuente de los componentes financieros', 'url': url} for url in data['sources']],
-            'cache_hit': data['cache_hit'], 'analysis_id': data.get('analysis_id'),
-            'context_hash': data['context_hash'], 'provider': data['provider'],
-            'generation_mode': 'ai', 'summary_origin': 'ai',
-        })
+        return self.android_report(ticker, **serializer.validated_data)
+
+    @metered()
+    def android_report(self, ticker, fiscal_year, level):
+        from .android_report import company_report, optional_local_ai
+        data = super().for_year(ticker, fiscal_year).data
+        if fiscal_year not in (data.get('available_years') or []):
+            raise ValidationError({'detail': 'Esta empresa no tiene un balance anual cargado para ese ejercicio.',
+                                   'available_years': data.get('available_years') or []})
+        company = Company.objects.get(ticker=data['ticker'])
+        return Response(optional_local_ai(company_report(company, data, level)))
 
     @metered()
     def analyse(self, ticker, fiscal_year, level):

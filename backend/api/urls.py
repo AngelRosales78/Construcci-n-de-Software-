@@ -29,7 +29,7 @@ from .push_views import PushInstallationsView
 from .subscription_views import PlansView, CheckoutView, SubscriptionHistoryView, ReceiptView, CancelSubscriptionView
 from .payment_views import PaymentCheckoutView, PaymentStatusView, MercadoPagoWebhookView, MercadoPagoReturnView
 from .favorite_views import FavoriteDetailView, FavoritesView
-from .comparison_views import ComparisonView
+from .comparison_views import CompareCandidatesView, ComparisonView
 from .comparison_services import ComparisonHistoryView, ComparisonConclusionView
 from .ai_allowance_views import MyAIAllowanceView, AIPlanPolicyView
 from .personal_views import TagsView, TagDetailView, FavoriteTagsView, RecentCompaniesView, CompanyVisitView
@@ -78,6 +78,7 @@ urlpatterns = [
     path('reports/jobs/<uuid:job_id>/file/', ReportFileView.as_view()),
     path('reports/jobs/<uuid:job_id>/cancel/', ReportCancelView.as_view()),
     path('compare/history/', ComparisonHistoryView.as_view()),
+    path('compare/candidates/', CompareCandidatesView.as_view(), name='compare-candidates'),
     path('compare/conclusion/', ComparisonConclusionView.as_view()),
     path('tags/', TagsView.as_view()),
     path('tags/<int:tag_id>/', TagDetailView.as_view()),
