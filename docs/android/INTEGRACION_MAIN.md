@@ -1,6 +1,6 @@
 # Integración en main: web, servidor y Android
 
-`main` reúne la rama `magallanes-sprint4` (web y servidor de Diego Magallanes) y la rama `Rosales` (app Android de Angel Rosales).
+`main` reúne la rama `magallanes-sprint4` hasta `a0fa7d2` (web y servidor de Diego Magallanes) y la rama `Rosales` (app Android de Angel Rosales).
 
 | Parte | Origen | Notas |
 |---|---|---|
@@ -49,8 +49,8 @@ Los datos son los de la web: 503 empresas y Altman-Z en 180. Como el comparador 
 
 | Suite | Resultado |
 |---|---|
-| Servidor (PostgreSQL) | 848 aprobadas y 1 omitida antes de ajustar las 3 pruebas del `POST` anterior; esas 3 y las 6 nuevas aprueban después del ajuste. No se repitió la suite completa |
-| Web (Vitest) | 180 de 180 |
+| Servidor (PostgreSQL), con los arreglos de pagos de `a0fa7d2` | 877 aprobadas, 1 omitida |
+| Web (Vitest) | 182 de 182 |
 | Android JVM | 204: 188 aprobadas, 16 omitidas |
 | Emulador contra el servidor unificado | Acceso, Explorar, ficha, informe de MSFT con IA local, planes y comparador |
 

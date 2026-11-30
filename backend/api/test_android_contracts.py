@@ -46,7 +46,7 @@ def test_defaults_missing_history_is_explicit(market):
 
 def test_analysis_post_uses_server_pillars_and_preserves_sources(analysis_case, monkeypatch):
     # El informe de Android (POST) se arma con los pilares del servidor; no usa el redactor de la web.
-    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    monkeypatch.setenv('LOCAL_AI_MODEL', '')  # sin IA, aunque exista un .env local
     monkeypatch.setattr('api.analysis_views.generate', lambda *a: pytest.fail('El informe de Android no usa el redactor web'))
     client = analysis_case[0]
     pillars = client.get('/api/v1/companies/MSFT/pillars/?fiscal_year=2024').data
@@ -62,7 +62,7 @@ def test_analysis_post_uses_server_pillars_and_preserves_sources(analysis_case, 
 
 def test_android_analysis_shows_partial_pillar_context_explicitly(analysis_case, monkeypatch):
     # Esta fixture solo tiene liquidez: los demás pilares quedan sin nota y el informe lo dice.
-    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    monkeypatch.setenv('LOCAL_AI_MODEL', '')  # sin IA, aunque exista un .env local
     data = analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json').data
     signals = {p['pillar_id']: p['academic_signal'] for p in data['pillars']}
     assert signals['profitability'] == 'sin nota' and data['overall_score']['status'] == 'unavailable'
@@ -70,7 +70,7 @@ def test_android_analysis_shows_partial_pillar_context_explicitly(analysis_case,
 
 
 def test_android_analysis_never_stores_an_unvalidated_web_analysis(analysis_case, monkeypatch):
-    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    monkeypatch.setenv('LOCAL_AI_MODEL', '')  # sin IA, aunque exista un .env local
     analysis_case[0].post('/api/v1/companies/MSFT/analysis/', {'fiscal_year': 2024, 'level': 'simple'}, format='json')
     assert not AnalysisRecord.objects.exists()
 

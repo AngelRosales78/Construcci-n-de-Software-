@@ -27,7 +27,7 @@ def pro(client):
 
 
 def test_android_report_by_rules_has_five_pillars_with_server_scores(annual, monkeypatch):
-    monkeypatch.delenv('LOCAL_AI_MODEL', raising=False)
+    monkeypatch.setenv('LOCAL_AI_MODEL', '')  # sin IA, aunque exista un .env local
     client = annual[0]
     response = client.post(ANALYSIS, {'fiscal_year': 2024, 'level': 'technical'}, format='json')
     assert response.status_code == 200
