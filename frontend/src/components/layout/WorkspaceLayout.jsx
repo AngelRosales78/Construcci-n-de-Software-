@@ -7,6 +7,7 @@ import AssistantLauncher from '../company/AssistantLauncher'
 import Icon from '../shared/Icon'
 import {openAssistant} from '../../utils/assistantEvents'
 import {usePageMotion} from '../../viewmodels/usePageMotion'
+import MotionControl from '../shared/MotionControl'
 
 export default function WorkspaceLayout({ children }) {
   const { pathname } = useLocation()
@@ -76,6 +77,6 @@ export default function WorkspaceLayout({ children }) {
     </header>
     <main ref={motionRoot} id="workspace-content" className="workspace-content" tabIndex={-1}><div className="workspace-page" key={pathname}>{children}</div></main>
     <AssistantLauncher floating={false} />
-    <footer className="workspace-footer"><span>FINDSCORE <b> / </b> EMPRESAS EN PALABRAS CLARAS</span><span>Cada resultado conserva su fecha y su fuente.</span></footer>
+    <footer className="workspace-footer"><span>FINDSCORE <b> / </b> EMPRESAS EN PALABRAS CLARAS</span><MotionControl/><span>Cada resultado conserva su fecha y su fuente.</span></footer>
   </div>
 }

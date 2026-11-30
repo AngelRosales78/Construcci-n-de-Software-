@@ -17,10 +17,23 @@ function open() { render(<MemoryRouter><SubscriptionPage /></MemoryRouter>) }
 
 it('muestra tarifa del servidor y abre checkout desde Elegir Pro', async () => {
   open()
-  await screen.findByText('PEN 9.90 por 30 días')
+  await screen.findByText('S/ 9,90')
   fireEvent.click(screen.getByText('Elegir Pro'))
   expect(screen.getByRole('button', { name: 'Confirmar activación' })).toBeTruthy()
   expect(screen.getByText('Pro durante 30 días. La activación de esta versión no realiza un cargo monetario.')).toBeTruthy()
+})
+
+it('destaca la cuota Pro y conserva el importe del servidor en el resumen de pago',async()=>{
+  subscriptionRepository.load.mockResolvedValue({plans:{...plans,amount:'14.90',ai_limits:{free:5,pro:50}},subscription:free,receipts:[]})
+  open()
+  const card=await screen.findByRole('article',{name:'Plan Pro'})
+  expect(card.textContent).toContain('S/ 14,90')
+  expect(card.textContent).toContain('50 consultas de IA al día')
+  expect(screen.getByRole('article',{name:'Plan Free'}).textContent).toContain('5 consultas de IA al día')
+  fireEvent.click(screen.getByRole('button',{name:'Elegir Pro'}))
+  expect(screen.getByRole('region',{name:'Activar acceso Pro'}).textContent).toContain('S/ 14,90')
+  expect(screen.getAllByText('Entorno de pruebas · Sin cobros reales')).toHaveLength(1)
+  expect(subscriptionRepository.checkout).not.toHaveBeenCalled()
 })
 
 it('reintenta el mismo identificador cuando se pierde una respuesta y muestra comprobante imprimible', async () => {

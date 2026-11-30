@@ -26,7 +26,7 @@ const read=name=>JSON.parse(fs.readFileSync(path.resolve(repo,'../presentation_r
   assert.equal(await page.locator('.dashboard-title h1').evaluate(el=>getComputedStyle(el).fontWeight),'500')
   const action=page.getByRole('button',{name:'Ver cifras de liquidez →',exact:true})
   await action.hover();await page.waitForTimeout(350)
-  assert.equal(await action.evaluate(el=>getComputedStyle(el).backgroundSize),'100% 1px')
+  assert.equal(await action.evaluate(el=>getComputedStyle(el).backgroundSize),'100% 2px')
   results.hover_underline=true
   await page.screenshot({path:path.join(out,'company-refined.png'),animations:'disabled'})
   await page.getByRole('button',{name:'Abrir asistente IA',exact:true}).click()

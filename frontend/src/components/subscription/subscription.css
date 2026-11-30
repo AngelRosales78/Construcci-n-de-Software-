@@ -23,3 +23,57 @@
 .payment-test-badge { display: inline-block; background: #e8eddf; color: #243d2d; border: 1px solid #aebca4; padding: 10px 14px; border-radius: 4px; font-size: 13px; }
 .payment-current .primary-action { display: inline-block; padding: 12px 18px; background: #20372b; color: #fff9ed; margin: 0 12px 12px 0; border-radius: 4px; }
 .payment-current p, .payment-setup p { max-width: 65ch; line-height: 1.7; }
+
+/* Clear plan choice and a review step; all amounts come from the API. */
+.workspace-content .subscription-page {max-width:1080px;}
+.workspace-content .subscription-page .payment-test-badge {padding:0;margin:12px 0;background:transparent;border:0;font-size:12px;color:var(--ink-soft);}
+.workspace-content .subscription-page .subscription-current-plan {display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:16px 0;margin:18px 0 30px;border:0;border-block:1px solid var(--rule);border-radius:0;background:transparent;}
+.workspace-content .subscription-page .subscription-current-plan h2 {font:600 18px/1.4 var(--body-font);margin:0;}
+.workspace-content .subscription-page .subscription-current-plan p {margin:0;font-size:14px;}
+.workspace-content .subscription-page .subscription-current-plan a {margin-left:auto;}
+.plan-section-heading {margin-bottom:22px;}
+.workspace-content .subscription-page .plan-section-heading h2 {font:500 28px/1.25 var(--display-font);margin:0 0 8px;}
+.plan-section-heading p {margin:0;color:var(--ink-soft);}
+.plan-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:stretch;}
+.plan-card {min-width:0;padding:30px;border:1px solid var(--rule);border-radius:12px;background:var(--paper-white);display:flex;flex-direction:column;gap:18px;}
+.plan-card-top {display:flex;justify-content:space-between;gap:14px;align-items:center;}
+.workspace-content .subscription-page .plan-card h3 {font:500 28px/1.2 var(--display-font);margin:0;}
+.plan-current-label {font:500 12px/1.4 var(--body-font);padding:5px 9px;border:1px solid var(--rule);border-radius:4px;}
+.workspace-content .subscription-page .plan-card p {margin:0;line-height:1.55;}
+.plan-price {display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 12px;}
+.plan-price strong {font:500 clamp(34px,3.6vw,46px)/1.15 var(--body-font);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}
+.plan-price > span {font-size:14px;}
+.plan-card ul {list-style:none;padding:0;margin:0 0 8px;display:grid;gap:14px;}
+.plan-card li {display:flex;align-items:start;gap:10px;font-size:16px;line-height:1.5;}
+.plan-card li svg {margin-top:3px;flex-shrink:0;}
+.plan-included {margin-top:auto;font-size:14px;color:var(--ink-soft);padding-top:12px;}
+.workspace-content .subscription-page .plan-pro {background:var(--desk);border-color:var(--desk);color:var(--paper-white);}
+.workspace-content .subscription-page .plan-pro :is(h3,p,li,small) {color:inherit;}
+.plan-pro .plan-current-label {border-color:#7d9380;color:#e9ede1;}
+.workspace-content .subscription-page .plan-pro > button {width:100%;min-height:52px;margin:auto 0 0;padding:13px 18px;display:flex;justify-content:center;gap:20px;background:var(--primary);border-color:#b36e54;color:var(--paper-white);font:600 16px/1.5 var(--body-font);}
+.plan-pro small {font-size:12px;line-height:1.5;}
+.plan-detail-table {margin-top:24px;}
+.plan-detail-table > summary {cursor:pointer;min-height:44px;padding:10px 0;color:var(--primary);font-weight:500;}
+.checkout-review {margin:32px 0;padding:28px;border:1px solid var(--rule);border-radius:12px;background:var(--paper-white);scroll-margin-top:95px;}
+.workspace-content .subscription-page .checkout-review > h2 {font:500 28px/1.25 var(--display-font);margin:0 0 22px;}
+.checkout-steps {display:flex;flex-wrap:wrap;gap:16px 26px;list-style:none;padding:0 0 22px;margin:0;border-bottom:1px solid var(--rule);}
+.checkout-steps li {display:flex;gap:8px;align-items:center;color:var(--ink-soft);font-size:14px;}
+.checkout-steps li > span {display:grid;place-items:center;width:27px;height:27px;background:var(--sage);border-radius:50%;}
+.checkout-steps li[aria-current=step] {color:var(--ink);font-weight:600;}
+.checkout-steps li[aria-current=step] > span {background:var(--ink);color:var(--paper-white);}
+.checkout-summary {display:flex;justify-content:space-between;align-items:center;gap:24px;margin:24px 0;padding-bottom:24px;border-bottom:1px solid var(--rule);}
+.checkout-summary h3 {margin:0 0 10px;}
+.checkout-summary p {margin:6px 0;color:var(--ink-soft);font-size:15px;}
+.checkout-total {flex-shrink:0;display:grid;gap:8px;text-align:right;}
+.checkout-total > span {font-size:13px;}
+.checkout-total strong {font:500 32px/1.2 var(--body-font);font-variant-numeric:tabular-nums;}
+.payment-availability {padding:14px 16px;background:var(--sage);border-radius:7px;font-size:14px;}
+.workspace-content .subscription-page .checkout-review > .primary-action {min-height:50px;padding:12px 22px;background:var(--primary);border-color:var(--primary);color:var(--paper-white);}
+@media(max-width:760px) {
+ .plan-grid {grid-template-columns:1fr;}
+ .plan-card {padding:24px;}
+ .checkout-review {padding:20px;}
+ .checkout-summary {align-items:start;flex-direction:column;gap:14px;}
+ .checkout-total {text-align:left;}
+ .workspace-content .subscription-page .subscription-current-plan a {margin-left:0;}
+}

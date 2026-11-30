@@ -1,5 +1,6 @@
 import BrandMark from '../layout/BrandMark'
 import Icon from '../shared/Icon'
+import MotionControl from '../shared/MotionControl'
 
 export default function AuthLayout({ children, large = false }) {
   return <div className={`auth-container auth-layout${large ? ' auth-layout-register' : ''}`}>
@@ -15,7 +16,7 @@ export default function AuthLayout({ children, large = false }) {
     </aside>
     <div className="auth-form-region">
       <div className={`auth-card${large ? ' auth-card--large' : ''}`}>{children}</div>
-      <p className="auth-footnote">FINDSCORE · Información financiera con contexto.</p>
+      <div className="auth-footnote"><span>FINDSCORE · Información financiera con contexto.</span><MotionControl/></div>
     </div>
   </div>
 }
