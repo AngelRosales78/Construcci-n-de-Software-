@@ -127,7 +127,7 @@ fun AdminHubScreen(nav: NavController, account: AccountViewModel) {
 
 @Composable
 private fun HubCard(icon: ImageVector, title: String, text: String, onClick: () -> Unit) {
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = AppColors.Panel), modifier = Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = AppColors.Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line), modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Surface(color = AppColors.Green.copy(alpha = .14f), shape = MaterialTheme.shapes.medium) {
                 Icon(icon, null, tint = AppColors.Green, modifier = Modifier.padding(10.dp).size(26.dp))

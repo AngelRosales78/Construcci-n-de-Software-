@@ -73,7 +73,7 @@ fun ScenariosScreen(nav: NavController,ticker: String,vm: ScenariosViewModel=hil
 fun ScenarioChart(data: SimulationResponse,visible: Set<String>) {
     val points=data.points.orEmpty()
     val all=points.flatMap{listOfNotNull(it.p10,it.p50,it.p90)}
-    val colors=mapOf("p10" to Color(0xFFFF7575),"p50" to Color(0xFF4EBBFF),"p90" to Color(0xFF39D98A))
+    val colors=mapOf("p10" to com.example.sp500auth.ui.common.AppColors.Red,"p50" to com.example.sp500auth.ui.common.AppColors.Blue,"p90" to com.example.sp500auth.ui.common.AppColors.Green)
     Canvas(Modifier.fillMaxWidth().height(220.dp).semantics{contentDescription="Proyección P10, P50 y P90 de la misma ejecución, con escala común."}) {
         if(all.isNotEmpty()) {
             val low=all.minOrNull()!!;val span=(all.maxOrNull()!!-low).takeIf{it>0} ?: 1.0

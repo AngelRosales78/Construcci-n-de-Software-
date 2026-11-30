@@ -46,7 +46,7 @@ fun ComparisonTable(data: ComparisonResponse) {
 
         Scoreboard(a, b, winsA, winsB, rows.size)
 
-        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = ComparePanel), shape = RoundedCornerShape(18.dp)) {
+        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line), shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     LegendDot(CompareGreen, "A · $a"); LegendDot(CompareBlue, "B · $b")
@@ -104,7 +104,7 @@ private fun Scoreboard(a: String, b: String, winsA: Int, winsB: Int, total: Int)
         winsA == 0 -> "Sin un líder claro en los pilares"
         else -> "Empate: $winsA pilares para cada una"
     }
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = ComparePanel)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ScoreSide(a, winsA, CompareGreen, winsA > winsB, Modifier.weight(1f))
@@ -157,7 +157,7 @@ private fun PillarBars(row: ComparisonRow, a: String, b: String) {
 private fun ScoreBar(text: String, color: Color, leading: Boolean) {
     val value = scoreValue(text)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(Color(0xFF2A3036))) {
+        Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(50)).background(com.example.sp500auth.ui.common.AppColors.Line)) {
             if (value != null) Box(Modifier.fillMaxWidth(value / 100f).fillMaxHeight().clip(RoundedCornerShape(50))
                 .background(if (leading) color else color.copy(alpha = .55f)))
         }

@@ -41,7 +41,7 @@ import com.example.sp500auth.ui.sprint3.RemoteContent
 import com.example.sp500auth.util.Resource
 import kotlin.random.Random
 
-private val Popular = Color(0xFF36F5A0)
+private val Popular get() = com.example.sp500auth.ui.common.AppColors.Accent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,7 +89,7 @@ fun PlansScreen(nav: NavController, access: AccessViewModel = hiltViewModel(), b
 private fun SubscriptionCard(info: AccessInfo, onUpgrade: () -> Unit, onCancel: () -> Unit) {
     val pro = info.plan == "pro" && info.active == true
     val colors = MaterialTheme.colorScheme
-    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Suscripción actual", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             Text(if (pro) "Plan Pro" else "Plan Free", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -123,7 +123,7 @@ private fun PlanCard(plan: PlanInfo, currency: String, current: Boolean) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(plan.name.orEmpty(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (plan.popular == true) Surface(color = Popular, shape = RoundedCornerShape(50)) {
-                    Text("Más popular", color = Color.Black, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    Text("Más popular", color = com.example.sp500auth.ui.common.AppColors.OnAccent, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
                 }
                 if (current) AssistChip(onClick = {}, label = { Text("Tu plan") })
             }
@@ -216,7 +216,7 @@ fun CheckoutScreen(nav: NavController, vm: BillingViewModel = hiltViewModel()) {
             if (state is Resource.Loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text("Pagar 9.99 USD (simulado)")
         }
         if (state is Resource.Error) Text(state.message.orEmpty(), color = MaterialTheme.colorScheme.error)
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Pago simulado", fontWeight = FontWeight.SemiBold)
                 Text("No se realiza ningún cargo. Usa tarjetas de prueba: 4242 4242 4242 4242 se aprueba y 4000 0000 0000 0002 se rechaza.",
@@ -262,7 +262,7 @@ private fun SuccessBanner() {
 @Composable
 private fun ReceiptCard(invoice: InvoiceInfo) {
     val colors = MaterialTheme.colorScheme
-    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (invoice.kind == "renewal") "Renovación Pro" else "Suscripción Pro", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("${invoice.amount} ${invoice.currency.orEmpty()}", style = MaterialTheme.typography.headlineMedium, color = colors.primary)

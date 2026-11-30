@@ -19,8 +19,8 @@ import com.example.sp500auth.ui.common.AppColors
     if (!ready && !saved) return
     AppCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Surface(color = Color(0xFFE5484D).copy(alpha = .16f), shape = MaterialTheme.shapes.medium) {
-                Icon(Icons.Default.PictureAsPdf, null, tint = Color(0xFFFF6B6B), modifier = Modifier.padding(10.dp).size(28.dp))
+            Surface(color = com.example.sp500auth.ui.common.AppColors.Red.copy(alpha = .16f), shape = MaterialTheme.shapes.medium) {
+                Icon(Icons.Default.PictureAsPdf, null, tint = com.example.sp500auth.ui.common.AppColors.Red, modifier = Modifier.padding(10.dp).size(28.dp))
             }
             Column(Modifier.weight(1f)) {
                 Text(fileName ?: "Reporte PDF", fontWeight = FontWeight.SemiBold)

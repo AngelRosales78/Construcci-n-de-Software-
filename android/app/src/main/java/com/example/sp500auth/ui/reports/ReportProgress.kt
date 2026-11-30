@@ -34,7 +34,7 @@ import com.example.sp500auth.ui.common.AppColors
                         Box(contentAlignment = Alignment.Center) {
                             when {
                                 failed -> Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                                done -> Icon(Icons.Default.Check, null, tint = androidx.compose.ui.graphics.Color.Black, modifier = Modifier.size(16.dp))
+                                done -> Icon(Icons.Default.Check, null, tint = com.example.sp500auth.ui.common.AppColors.OnAccent, modifier = Modifier.size(16.dp))
                                 current -> CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = AppColors.Green)
                                 else -> Text("${index + 1}", style = MaterialTheme.typography.labelSmall, color = AppColors.Muted)
                             }

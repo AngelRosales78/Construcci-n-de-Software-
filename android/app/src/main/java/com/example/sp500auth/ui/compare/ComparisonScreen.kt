@@ -30,11 +30,11 @@ import com.example.sp500auth.data.api.models.CompanyItem
 import com.example.sp500auth.util.Resource
 import java.time.LocalDate
 
-private val CompareBackground = Color(0xFF101416)
-internal val ComparePanel = Color(0xFF1C2024)
-internal val CompareGreen = Color(0xFF36F5A0)
-internal val CompareBlue = Color(0xFF60CDF9)
-internal val CompareMuted = Color(0xFF9BAAA8)
+private val CompareBackground get() = com.example.sp500auth.ui.common.AppColors.Background
+internal val ComparePanel get() = com.example.sp500auth.ui.common.AppColors.Panel
+internal val CompareGreen get() = com.example.sp500auth.ui.common.AppColors.Green
+internal val CompareBlue get() = com.example.sp500auth.ui.common.AppColors.Blue
+internal val CompareMuted get() = com.example.sp500auth.ui.common.AppColors.Muted
 internal fun slotColor(slot: CompanySlot) = if (slot == CompanySlot.A) CompareGreen else CompareBlue
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -93,7 +93,7 @@ fun ComparisonScreen(nav: NavController, initialTicker: String = "", vm: Compari
                     }
                 }
                 is Resource.Error -> item {
-                    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                         Column(Modifier.padding(16.dp)) {
                             Text(result.message.orEmpty(), color = MaterialTheme.colorScheme.error)
                             TextButton(onClick = vm::compare) { Text("Reintentar comparación") }
@@ -139,7 +139,7 @@ private fun SelectionHeader(selection: CompanySelection, active: CompanySlot, on
             SlotCard(CompanySlot.B, selection.b, selection.bName, active == CompanySlot.B, onActivate, onRemove, Modifier.weight(1f).fillMaxHeight())
         }
         FilledIconButton(onClick = onSwap, enabled = selection.a.isNotBlank() || selection.b.isNotBlank(),
-            colors = IconButtonDefaults.filledIconButtonColors(containerColor = Color(0xFF2A3036), contentColor = Color.White),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = com.example.sp500auth.ui.common.AppColors.Inner, contentColor = com.example.sp500auth.ui.common.AppColors.Ink),
             modifier = Modifier.size(40.dp).semantics { contentDescription = "Intercambiar A y B" }) {
             Icon(Icons.Default.SwapHoriz, contentDescription = null)
         }
@@ -150,9 +150,9 @@ private fun SelectionHeader(selection: CompanySelection, active: CompanySlot, on
 private fun SlotCard(slot: CompanySlot, ticker: String, name: String, active: Boolean, onActivate: (CompanySlot) -> Unit,
                      onRemove: (CompanySlot) -> Unit, modifier: Modifier) {
     val color = slotColor(slot)
-    Card(modifier.clickable { onActivate(slot) }, shape = RoundedCornerShape(18.dp),
+    Card(modifier.clickable { onActivate(slot) }, shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = ComparePanel),
-        border = BorderStroke(if (active) 2.dp else 1.dp, if (active) color else Color(0xFF2A3036))) {
+        border = BorderStroke(if (active) 2.dp else 1.dp, if (active) color else com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(8.dp).background(color, CircleShape)); Spacer(Modifier.width(6.dp))
@@ -191,10 +191,10 @@ private fun CompanySearch(slot: CompanySlot, query: String, suggestions: Resourc
                 Text(suggestions.message.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 TextButton(onClick = { onQuery(query) }) { Text("Reintentar") }
             }
-            is Resource.Success -> Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), shape = RoundedCornerShape(14.dp)) {
+            is Resource.Success -> Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line), shape = RoundedCornerShape(14.dp)) {
                 if (suggestions.successData.isEmpty()) Text("No encontramos empresas con ese nombre o ticker.", color = CompareMuted, modifier = Modifier.padding(16.dp))
                 suggestions.successData.forEachIndexed { index, company ->
-                    if (index > 0) HorizontalDivider(color = Color(0xFF2A3036))
+                    if (index > 0) HorizontalDivider(color = com.example.sp500auth.ui.common.AppColors.Line)
                     val taken = company.ticker.equals(otherTicker, ignoreCase = true)
                     Row(Modifier.fillMaxWidth().clickable(enabled = !taken) { onSelect(company) }.padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -235,7 +235,7 @@ private fun CompareButton(vm: ComparisonViewModel) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(onClick = vm::compare, enabled = vm.selection.canCompare && vm.result !is Resource.Loading,
             modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = CompareGreen, contentColor = Color.Black)) {
+            colors = ButtonDefaults.buttonColors(containerColor = com.example.sp500auth.ui.common.AppColors.Accent, contentColor = com.example.sp500auth.ui.common.AppColors.OnAccent)) {
             Icon(Icons.Default.CompareArrows, contentDescription = null); Spacer(Modifier.width(8.dp))
             Text("Comparar cinco pilares", fontWeight = FontWeight.Bold)
         }
@@ -244,7 +244,7 @@ private fun CompareButton(vm: ComparisonViewModel) {
 }
 
 /** Green for the five pillars, amber for 3-4, red for 1-2, grey when nothing can be compared. */
-internal fun pillarsColor(count: Int) = when { count >= 5 -> CompareGreen; count >= 3 -> Color(0xFFE0C34D); count >= 1 -> Color(0xFFFF8F8F); else -> CompareMuted }
+internal fun pillarsColor(count: Int) = when { count >= 5 -> CompareGreen; count >= 3 -> com.example.sp500auth.ui.common.AppColors.Amber; count >= 1 -> com.example.sp500auth.ui.common.AppColors.Red; else -> CompareMuted }
 
 @Composable
 private fun PillarsBadge(count: Int) {
@@ -262,10 +262,10 @@ private fun CandidatesPanel(vm: ComparisonViewModel, onPick: (com.example.sp500a
     if (anchor.isBlank()) return
     val other = if (anchor == vm.selection.a) vm.selection.b else vm.selection.a
     var expanded by rememberSaveable(anchor, vm.year) { mutableStateOf(false) }
-    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), shape = RoundedCornerShape(18.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line), shape = RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Color(0xFFE0C34D))
+                Icon(Icons.Default.Lightbulb, contentDescription = null, tint = com.example.sp500auth.ui.common.AppColors.Amber)
                 Column(Modifier.weight(1f)) {
                     Text(if (other.isBlank()) "Compatibles con $anchor" else "Compatibilidad del par", fontWeight = FontWeight.Bold)
                     Text("Mismas fechas de ejercicio FY${vm.year} y notas de pilares en ambas", style = MaterialTheme.typography.bodySmall, color = CompareMuted)

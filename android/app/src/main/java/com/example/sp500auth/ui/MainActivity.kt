@@ -62,10 +62,16 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         readTarget(intent)
-        // The app is always dark: light system icons keep the status bar readable.
-        enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+        com.example.sp500auth.ui.theme.ThemeSettings.load(this)
         setContent {
             SP500AuthTheme {
+                // System icons: dark on the light paper, light on the dark one.
+                val dark = com.example.sp500auth.ui.theme.isAppInDarkTheme()
+                LaunchedEffect(dark) {
+                    val transparent = android.graphics.Color.TRANSPARENT
+                    val style = if (dark) SystemBarStyle.dark(transparent) else SystemBarStyle.light(transparent, transparent)
+                    enableEdgeToEdge(style, style)
+                }
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background

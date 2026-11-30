@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AdminPanelSettings
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Notifications
@@ -78,7 +79,7 @@ fun ProfileScreen(navController: NavController, viewModel: AuthViewModel, accoun
                 when (val profile = viewModel.userProfileState) {
                     is Resource.Success -> ProfileIdentityCard(account?.profile?.value ?: profile.successData, account?.photo)
                     is Resource.Error -> Card(
-                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)
+                        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)
                     ) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(profile.message ?: "No se pudo cargar el perfil.", color = colors.error)
@@ -98,7 +99,7 @@ fun ProfileScreen(navController: NavController, viewModel: AuthViewModel, accoun
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Suscripción", style = MaterialTheme.typography.titleMedium)
-                    Card(onClick = { navController.navigate("plans") }, colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+                    Card(onClick = { navController.navigate("plans") }, colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.WorkspacePremium, contentDescription = null, tint = colors.primary)
@@ -111,9 +112,11 @@ fun ProfileScreen(navController: NavController, viewModel: AuthViewModel, accoun
                     }
                 }
 
+                AppearanceSection()
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Seguridad", style = MaterialTheme.typography.titleMedium)
-                    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+                    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -191,10 +194,43 @@ fun ProfileScreen(navController: NavController, viewModel: AuthViewModel, accoun
     }
 }
 
+/** Light, dark or the phone's setting; saved on this device only. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AppearanceSection() {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val modes = com.example.sp500auth.ui.theme.ThemeMode.entries
+    val current = com.example.sp500auth.ui.theme.ThemeSettings.mode
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Apariencia", style = MaterialTheme.typography.titleMedium)
+        Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
+            border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.DarkMode, contentDescription = null, tint = colors.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text("Modo de color", style = MaterialTheme.typography.titleSmall)
+                        Text(if (current == com.example.sp500auth.ui.theme.ThemeMode.SYSTEM) "Sigue el ajuste del teléfono"
+                            else "Se aplica solo en este dispositivo", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    }
+                }
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    modes.forEachIndexed { index, mode ->
+                        SegmentedButton(selected = current == mode,
+                            onClick = { com.example.sp500auth.ui.theme.ThemeSettings.select(context, mode) },
+                            shape = SegmentedButtonDefaults.itemShape(index, modes.size)) { Text(mode.label) }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AccountLink(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, text: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+    Card(onClick = onClick, colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, contentDescription = null, tint = colors.primary)
             Column(Modifier.weight(1f)) {
@@ -212,7 +248,7 @@ private fun ProfileIdentityCard(profile: UserProfile, photo: ByteArray? = null) 
     val name = listOf(profile.first_name.orEmpty(), profile.last_name.orEmpty())
         .map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
     val title = name.ifBlank { username.ifBlank { "Perfil" } }
-    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer)) {
+    Card(colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 com.example.sp500auth.ui.ops.AvatarCircle(photo, 56.dp, "Foto de perfil")

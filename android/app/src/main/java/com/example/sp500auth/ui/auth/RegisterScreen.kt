@@ -63,7 +63,7 @@ fun RegisterScreen(
             Text("Analiza las 503 empresas del S&P 500 con cinco pilares, escenarios e IA.", color = AppColors.Muted,
                 style = MaterialTheme.typography.bodyMedium)
 
-            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = AppColors.Panel)) {
+            Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = AppColors.Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Cuenta", style = MaterialTheme.typography.labelLarge, color = AppColors.Muted)
                     Field(username, { username = it }, "Usuario", Icons.Default.Person)
@@ -97,9 +97,9 @@ fun RegisterScreen(
                 enabled = username.isNotBlank() && email.isNotBlank() && password.isNotBlank() &&
                     registrationPhoneError(phone) == null && registerState !is Resource.Loading,
                 modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Green, contentColor = Color.Black)
+                colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent, contentColor = com.example.sp500auth.ui.common.AppColors.OnAccent)
             ) {
-                if (registerState is Resource.Loading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.Black, strokeWidth = 2.dp)
+                if (registerState is Resource.Loading) CircularProgressIndicator(modifier = Modifier.size(24.dp), color = com.example.sp500auth.ui.common.AppColors.OnAccent, strokeWidth = 2.dp)
                 else Text("Registrarse", fontWeight = FontWeight.Bold)
             }
 

@@ -12,7 +12,7 @@ import com.example.sp500auth.ui.common.SourceLink
 
 @Composable
 fun ComparisonConclusionCard(data: ComparisonConclusion, rows: List<ComparisonRow> = emptyList()) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = ComparePanel)) {
+    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Conclusión comparativa", style = MaterialTheme.typography.titleMedium)
             Text("${data.a} y ${data.b} · FY${data.fiscal_year}", style = MaterialTheme.typography.bodyMedium)

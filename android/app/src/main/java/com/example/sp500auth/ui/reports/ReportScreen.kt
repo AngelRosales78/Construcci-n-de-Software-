@@ -89,7 +89,7 @@ import java.time.LocalDate
                             analysis_version = analysis?.version, analysis_origin = analysis?.origin))
                     }
                 }, enabled = editable && year.toIntOrNull() in 2000..2100, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Green, contentColor = Color.Black)) {
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent, contentColor = com.example.sp500auth.ui.common.AppColors.OnAccent)) {
                     Icon(Icons.Default.PictureAsPdf, null); Spacer(Modifier.width(8.dp)); Text("Generar PDF", fontWeight = FontWeight.Bold)
                 }
             }

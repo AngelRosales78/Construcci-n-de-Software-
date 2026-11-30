@@ -23,7 +23,7 @@ data class RecentCompany(val ticker:String?=null,val name:String?=null,val visit
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(items, key = { it.ticker.orEmpty() + it.visited_at }) { company ->
                 Card(Modifier.width(132.dp).clickable { company.ticker?.let(open) }, shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = AppColors.Panel)) {
+                    colors = CardDefaults.cardColors(containerColor = AppColors.Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         CompanyLogo(company.ticker.orEmpty(), size = 40.dp)
                         Text(company.ticker.orEmpty(), color = AppColors.Green, fontWeight = FontWeight.Bold)

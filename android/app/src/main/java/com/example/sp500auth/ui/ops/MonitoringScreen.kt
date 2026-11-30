@@ -189,7 +189,7 @@ private fun MonthlyTab(vm: MonitoringViewModel) {
 @Composable
 private fun LogCard(log: ErrorLog, onOpen: () -> Unit) {
     val error = log.level == "error"
-    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.Panel)) {
+    Card(onClick = onOpen, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = AppColors.Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(providerLabel(log.component), Modifier.weight(1f), fontWeight = FontWeight.Bold)

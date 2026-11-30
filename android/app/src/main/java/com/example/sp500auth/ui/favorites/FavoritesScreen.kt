@@ -55,7 +55,7 @@ fun FavoritesStatus(vm: FavoritesViewModel) {
 fun FavoriteAction(ticker: String, vm: FavoritesViewModel) {
     val available = vm.visibleState is Resource.Success
     val marked = vm.item(ticker) != null
-    val gold = androidx.compose.ui.graphics.Color(0xFFFFC857)
+    val gold = com.example.sp500auth.ui.common.AppColors.Accent
     OutlinedButton(onClick = { if (marked) vm.requestRemoval(ticker) else vm.add(ticker) }, enabled = available && !vm.busy && !vm.isStale,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = if (marked) gold else MaterialTheme.colorScheme.onSurface)) {
         Icon(if (marked) Icons.Default.Star else Icons.Default.StarBorder, contentDescription = null, modifier = Modifier.size(18.dp),
@@ -100,7 +100,7 @@ fun FavoritesScreen(nav: NavController, vm: FavoritesViewModel,tags:TagsViewMode
                 if(selectedTag!=null)item{Text("Mostrando ${filtered.size} de ${state.successData.size}")}
                 items(filtered, key = { it.id ?: it.ticker.orEmpty() }) { favorite ->
                     val open = { nav.navigate("company/${Uri.encode(favorite.ticker.orEmpty())}") }
-                    Card(Modifier.fillMaxWidth().clickable { open() }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = AppColors.Panel)) {
+                    Card(Modifier.fillMaxWidth().clickable { open() }, shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = AppColors.Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 CompanyLogo(favorite.ticker.orEmpty(), size = 48.dp)
@@ -109,7 +109,7 @@ fun FavoritesScreen(nav: NavController, vm: FavoritesViewModel,tags:TagsViewMode
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                                     Text(favorite.ticker.orEmpty(), color = AppColors.Green, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                                 }
-                                Icon(Icons.Default.Star, null, tint = androidx.compose.ui.graphics.Color(0xFFFFC857))
+                                Icon(Icons.Default.Star, null, tint = com.example.sp500auth.ui.common.AppColors.Accent)
                             }
                             val tagNames = (tagModel?.state as? Resource.Success)?.successData?.let { snap ->
                                 val ids = snap.assignments?.singleOrNull { it?.favorite_id == favorite.id }?.tag_ids.orEmpty()

@@ -37,11 +37,11 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-private val Background = Color(0xFF101416)
-private val Panel = Color(0xFF1C2024)
-private val Inner = Color(0xFF252B30)
-private val Green = Color(0xFF36F5A0)
-private val Muted = Color(0xFF9BAAA8)
+private val Background get() = com.example.sp500auth.ui.common.AppColors.Background
+private val Panel get() = com.example.sp500auth.ui.common.AppColors.Panel
+private val Inner get() = com.example.sp500auth.ui.common.AppColors.Inner
+private val Green get() = com.example.sp500auth.ui.common.AppColors.Green
+private val Muted get() = com.example.sp500auth.ui.common.AppColors.Muted
 private val sectors = listOf("" to "Todos", "technology" to "Tecnología", "healthcare" to "Salud",
     "financials" to "Finanzas", "consumer_discretionary" to "Consumo discrecional",
     "consumer_staples" to "Consumo básico", "industrials" to "Industria", "energy" to "Energía",
@@ -61,7 +61,7 @@ private fun capital(value: String?): String {
 
 @Composable
 private fun FinanceCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Panel, contentColor = com.example.sp500auth.ui.common.AppColors.Ink), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
@@ -105,16 +105,21 @@ fun CompanySearchScreen(nav: NavController, auth: AuthViewModel, vm: CompanyView
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) { Text("MERCADOS", color = Muted, style = MaterialTheme.typography.labelSmall); Text("Explorar", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+                    com.example.sp500auth.ui.common.BrandHeader(Modifier.weight(1f))
                     if (notices != null) { com.example.sp500auth.ui.ops.NotificationsBell(notices) { nav.navigate("notifications") }; Spacer(Modifier.width(4.dp)) }
                     IconButton(onClick = { nav.navigate("profile") }) { com.example.sp500auth.ui.ops.AvatarCircle(account?.photo, 38.dp, "Mi perfil") }
                 }
             }
             item {
+                com.example.sp500auth.ui.common.Eyebrow("Exploración de mercados")
+                Text("Explorar empresas", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 4.dp))
+                Text("Busca por nombre o símbolo y filtra por sector.", color = Muted, style = MaterialTheme.typography.bodyMedium)
+            }
+            item {
                 OutlinedTextField(query, { query = it.take(200) }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text("Buscar empresa o símbolo") }, leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = { IconButton(onClick = { page = 1; search() }) { Icon(Icons.AutoMirrored.Filled.ArrowForward, "Buscar") } },
-                    shape = RoundedCornerShape(14.dp))
+                    colors = com.example.sp500auth.ui.auth.findScoreFieldColors(), shape = RoundedCornerShape(10.dp))
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -172,7 +177,7 @@ fun CompanySearchScreen(nav: NavController, auth: AuthViewModel, vm: CompanyView
 
 @Composable
 private fun CompanyRow(company: CompanyItem, favorites: FavoritesViewModel, onOpen: () -> Unit) {
-    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Panel)) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen), shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = Panel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line)) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 CompanyLogo(company.ticker.orEmpty(), size = 48.dp)
@@ -367,7 +372,7 @@ private fun SolvencyCard(company: CompanySummary) {
                 Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                     val diameter = minOf(size.width * .8f, size.height * 1.65f)
                     val topLeft = Offset((size.width - diameter) / 2, size.height - diameter / 2 - 8.dp.toPx())
-                    listOf(Color(0xFFFF8F8F), Color(0xFFE0C34D), Green).forEachIndexed { index, color ->
+                    listOf(com.example.sp500auth.ui.common.AppColors.ZoneRisk, com.example.sp500auth.ui.common.AppColors.ZoneGrey, com.example.sp500auth.ui.common.AppColors.ZoneSafe).forEachIndexed { index, color ->
                         drawArc(color, 180f + index * 60f, 56f, false, topLeft, androidx.compose.ui.geometry.Size(diameter, diameter), style = androidx.compose.ui.graphics.drawscope.Stroke(12.dp.toPx(), cap = StrokeCap.Round))
                     }
                 }

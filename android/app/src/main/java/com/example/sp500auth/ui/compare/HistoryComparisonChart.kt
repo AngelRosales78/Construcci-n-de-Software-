@@ -31,7 +31,7 @@ fun HistoryComparisonChart(data: AlignedHistory) {
     val colorA = CompareGreen; val colorB = CompareBlue
     val low = minOf(0.0, data.points.minOf { minOf(it.a, it.b) })
     val high = maxOf(0.0, data.points.maxOf { maxOf(it.a, it.b) }).let { if (it == low) it + 1 else it }
-    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = ComparePanel), border = androidx.compose.foundation.BorderStroke(1.dp, com.example.sp500auth.ui.common.AppColors.Line), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text("A · ${data.a} (continua)", color = colorA, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
@@ -51,7 +51,7 @@ fun HistoryComparisonChart(data: AlignedHistory) {
                 fun line(a: Boolean): Path = Path().apply { data.points.forEachIndexed { i, point -> if (i == 0) moveTo(x(point), y(if (a) point.a else point.b)) else lineTo(x(point), y(if (a) point.a else point.b)) } }
                 drawPath(line(true), colorA, style = Stroke(2.dp.toPx()))
                 drawPath(line(false), colorB, style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 5.dp.toPx()))))
-                drawLine(Color.White.copy(alpha = .45f), Offset(x(selected), inset), Offset(x(selected), inset + height))
+                drawLine(com.example.sp500auth.ui.common.AppColors.Ink.copy(alpha = .45f), Offset(x(selected), inset), Offset(x(selected), inset + height))
                 drawCircle(colorA, 4.dp.toPx(), Offset(x(selected), y(selected.a)))
                 drawCircle(colorB, 4.dp.toPx(), Offset(x(selected), y(selected.b)))
             }
@@ -80,7 +80,7 @@ private fun ReturnTile(ticker: String, change: Double, price: Double, currencies
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(ticker, color = color, fontWeight = FontWeight.Bold)
             Text("${if (change > 0) "+" else ""}${number(change)} %", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = if (change >= 0) CompareGreen else Color(0xFFFF8F8F))
+                color = if (change >= 0) CompareGreen else com.example.sp500auth.ui.common.AppColors.Red)
             Text("Cierre ${number(price)} ${currencies.joinToString().ifBlank { "Moneda no informada" }}",
                 style = MaterialTheme.typography.labelSmall, color = CompareMuted)
         }
