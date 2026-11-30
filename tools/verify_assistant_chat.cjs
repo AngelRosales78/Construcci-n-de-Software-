@@ -87,7 +87,7 @@ const web='http://127.0.0.1:55193',api='http://127.0.0.1:58020/api/v1'
   await page.unroute('**/companies/AAPL/assistant/')
   await assistant.getByRole('button',{name:'Reiniciar conversación'}).click()
   assert.equal(await assistant.locator('.assistant-turn').count(),0)
-  await assistant.getByRole('button',{name:'Otras herramientas',exact:true}).click()
+  await assistant.getByRole('navigation',{name:'Herramientas del asistente',exact:true}).waitFor()
   for(const name of ['Lectura rápida','Cambios entre años','Aprender'])assert.equal(await assistant.getByRole('button',{name,exact:true}).count(),1)
   await page.setViewportSize({width:1440,height:1000})
   await page.getByRole('button',{name:'Abrir asistente IA',exact:true}).click()

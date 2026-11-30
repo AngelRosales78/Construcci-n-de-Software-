@@ -2,6 +2,18 @@
 
 final result: passed
 
+## Claridad y primera lectura
+
+Se mejoró el recorrido existente para personas que empiezan. Inicio presenta tres pasos visibles, recientes usa nombres y logos legibles, el catálogo muestra «Ver ficha» y la empresa presenta su negocio antes del puntaje. El extracto proviene de la reseña cargada y permite abrir el contenido completo. No se han añadido cifras, descripciones ni clasificaciones financieras.
+
+El nuevo control Movimiento muestra su estado y explica cuando Automáticas recibe reducción del sistema. El usuario puede elegir y ejecutar una vista previa; la interfaz no fuerza una preferencia nueva. En las pantallas pequeñas está en el menú lateral. Escape cierra primero los ajustes y después el menú; los controles visibles participan en el recorrido del teclado.
+
+Las herramientas del asistente quedaron visibles sin el paso «Otras herramientas». Se conserva el contexto, los límites y las fuentes. Se corrigió el desplazamiento automático de una conversación vacía, que recortaba la bienvenida en el teléfono, y se compactaron sus adornos para dar espacio a las preguntas y el editor.
+
+Validación: 173 pruebas web aprobadas; tras el último ajuste funcional se repitieron las 15 pruebas de chat/movimiento y pasaron. `tools/verify_clarity_journey.cjs` pasó en una sesión nueva de Google Chrome: selección explícita conservada al recargar, preferencia del sistema respetada, vista previa, foco de la guía y negocio, herramientas visibles, siete anchos de pantalla y cabecera administrativa a seis anchos. Sin errores de página ni preguntas enviadas al modelo. Los selectores de los dos recorridos anteriores de IA se adaptaron a la nueva navegación; no se ejecutaron sus consultas remotas.
+
+Las capturas de `../output/clarity-journey/` se guardaron y revisaron. Tras compactar el chat se comprobó además a 390 × 900 y 320 × 640 px: bienvenida desde el principio, editor dentro de la pantalla y tres sugerencias completas visibles a 390 × 900. En pantallas más cortas se conserva el historial desplazable. Compilación final de producción aprobada. Esta comprobación no equivale a una auditoría completa de accesibilidad ni a validar respuestas del proveedor remoto.
+
 ## Interfaz web completa · FINDSCORE
 
 Se extendió la dirección existente a acceso, registro, recuperación, inicio, catálogo, ficha y pestañas, conversación IA, comparador, favoritos, alertas y preferencias, perfil, planes y administración. Se conserva la paleta bosque/crema/salvia/terracota. Se usan fuentes ya alojadas: Bitter para títulos editoriales, Plex Sans para interfaz y Plex Mono para datos. `PageHeading` da una jerarquía común a las secciones; `interface.css` reúne el acabado final.

@@ -54,7 +54,7 @@ export default function CompanyList({ companies, loading, favorites }) {
               <span className="metric-value">{hasIndicatorValue(company.roe) ? `${formatFinancialNumber(company.roe)}%` : 'Sin datos'}</span>
             </div>
           </div> : null}
-          <span className="company-card-action">Consultar ficha <span aria-hidden="true">↗</span></span>
+          <span className="company-card-action"><span className="company-card-action-label">Ver ficha</span><span aria-hidden="true">↗</span></span>
         </button>
         {favorites && <FavoriteButton ticker={company.ticker} favorites={favorites} />}
         </div>

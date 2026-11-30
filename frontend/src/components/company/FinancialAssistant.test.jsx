@@ -15,7 +15,7 @@ const lesson={id:'liquidity',title:'Entender la liquidez',explanation:'Recursos 
 beforeEach(()=>{vi.resetAllMocks();assistantRepository.read.mockResolvedValue(meta);assistantRepository.send.mockResolvedValue(response)})
 afterEach(cleanup)
 const mount=props=>render(<FinancialAssistant a="MSFT" year={2024} initialMode="summary" {...props}/> )
-const tools=async()=>{await screen.findByRole('button',{name:'Otras herramientas',exact:true});fireEvent.click(screen.getByRole('button',{name:'Otras herramientas',exact:true}))}
+const tools=async()=>{await screen.findByRole('navigation',{name:'Herramientas del asistente'})}
 const questions=async()=>{await screen.findByRole('button',{name:'Preguntar',exact:true});fireEvent.click(screen.getByRole('button',{name:'Preguntar',exact:true}))}
 const ask=async text=>{fireEvent.change(screen.getByLabelText('Tu pregunta'),{target:{value:text}});fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}));await waitFor(()=>expect(screen.getByLabelText('Tu pregunta').disabled).toBe(false))}
 
@@ -97,8 +97,7 @@ it('un acceso contextual envía una sola pregunta y no la repite después de rei
  await waitFor(()=>expect(assistantRepository.send).toHaveBeenCalledTimes(1))
  await waitFor(()=>expect(screen.getByLabelText('Tu pregunta').disabled).toBe(false))
  expect(assistantRepository.send.mock.lastCall[1].question).toBe('¿Qué significa su Altman-Z?')
- expect(screen.queryByRole('navigation',{name:'Herramientas del asistente'})).toBeNull()
- fireEvent.click(screen.getByRole('button',{name:'Otras herramientas'}))
+ expect(screen.getByRole('navigation',{name:'Herramientas del asistente'})).toBeTruthy()
  fireEvent.click(screen.getByRole('button',{name:'Reiniciar conversación'}))
  await act(async()=>{})
  expect(assistantRepository.send).toHaveBeenCalledTimes(1)
@@ -108,7 +107,7 @@ it('abre el chat y responde a un saludo sin mostrar tarjetas financieras ni imá
  assistantRepository.send.mockResolvedValue({...meta,status:'available',generation_mode:'conversational_quick_reply',answer:{topics:['greeting'],cards:[],messages:['¡Hola! ¿Qué te gustaría entender de Microsoft?']}})
  render(<FinancialAssistant a="MSFT" year={2024}/>)
  await screen.findByLabelText('Tu pregunta')
- expect(screen.queryByRole('navigation',{name:'Herramientas del asistente'})).toBeNull()
+ expect(screen.getByRole('navigation',{name:'Herramientas del asistente'})).toBeTruthy()
  await ask('Hola')
  const log=screen.getByRole('log')
  expect(within(log).getByText(/¡Hola!/)).toBeTruthy()

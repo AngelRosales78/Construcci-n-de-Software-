@@ -19,6 +19,8 @@ import AskAI from '../shared/AskAI'
 import LoadingState from '../shared/LoadingState'
 import ActionNotice from '../shared/ActionNotice'
 import './company-reading.css'
+import {useRef} from 'react'
+import {isMotionReduced} from '../../utils/motionPreference'
 
 const sections = [
   { id: 'overview', label: 'Resumen', description: 'Precio, indicadores y lectura del balance, de un vistazo.' },
@@ -29,10 +31,14 @@ const sections = [
 
 export default function CompanyDashboard() {
   const favorites = useFavoritesViewModel()
+  const business=useRef(null)
   const { company, loading, error, navigate, returnTo, section, setSection, visitError, retryVisit, retryCompany } = useCompanyDashboardViewModel()
   if (loading) return <WorkspaceLayout><LoadingState /></WorkspaceLayout>
   if (error) return <WorkspaceLayout><div className="dashboard-error" role="alert"><h1>No se pudo abrir la ficha</h1><p>{error}</p><button onClick={retryCompany}>Reintentar ficha</button><button onClick={() => navigate(returnTo, { replace: true })}>Volver al explorador</button></div></WorkspaceLayout>
   if (!company) return null
+  const description=company.description?.trim() || 'La reseña del negocio todavía no está disponible. Puedes revisar los indicadores y sus fuentes.'
+  const businessExcerpt=description.length>220 ? `${description.slice(0,220).replace(/\s+\S*$/,'')}…` : description
+  const readBusiness=()=>{if(business.current){business.current.open=true;business.current.querySelector('summary')?.focus({preventScroll:true});business.current.scrollIntoView({behavior:isMotionReduced() ? 'auto' : 'smooth',block:'start'})}}
   const openFinancialDetails = (pillar) => {
     setSection('pillars', typeof pillar === 'string' ? pillar : undefined)
     requestAnimationFrame(() => document.getElementById('financial-pillars-title')?.focus())
@@ -78,6 +84,7 @@ export default function CompanyDashboard() {
         <div id="company-financial" hidden={!['pillars', 'analysis'].includes(section)}><FinancialPillars key={company.ticker} view={section === 'analysis' ? 'analysis' : 'pillars'} /></div>
         <div id="company-simulation" hidden={section !== 'simulation'}><SimulationScenarios active={section === 'simulation'} /></div>
         <div id="company-overview" hidden={section !== 'overview'}>
+        <section className="company-orientation" aria-labelledby="company-orientation-title"><div><p className="section-eyebrow">ANTES DEL PUNTAJE, EL NEGOCIO</p><h2 id="company-orientation-title">¿A qué se dedica?</h2><p>{businessExcerpt}</p></div><button className="text-action" type="button" onClick={readBusiness}>Conocer el negocio <span aria-hidden="true">↗</span></button></section>
         <div className="company-overview-feature">
           <FinancialHealthIndicator altmanZ={company.altman_z} asOf={company.as_of} onReviewIndicators={hasIndicators(company) ? () => document.getElementById('company-metrics-title')?.focus() : undefined} onReviewCalculation={openCalculation} />
         </div>
@@ -87,7 +94,7 @@ export default function CompanyDashboard() {
           {id:'profitability',label:'Rentabilidad',meaning:'Capacidad de generar beneficios.',icon:'simulation'},
         ].map(item=><article key={item.id}><Icon name={item.icon} size={29}/><div><h3>{item.label}</h3><p>{item.meaning}</p><button type="button" className="text-action" onClick={()=>openFinancialDetails(item.id)}>Ver cifras de {item.label.toLowerCase()} →</button></div></article>)}</div></section>
         <aside className="company-assistant-strip"><Icon name="chat" size={30}/><div><h2>¿Quieres entender este resultado?</h2><p>La IA te explica las cifras de {company.name} en palabras sencillas.</p></div><AskAI ticker={company.ticker} question="¿Qué significa su Altman-Z?">Preguntar a la IA →</AskAI></aside>
-        <details className="company-business"><summary>Conoce el negocio de {company.name}</summary><BeginnerGuide key={company.ticker} company={company} onExplore={()=>openFinancialDetails()} /><CompanyAbout company={company} /></details>
+        <details ref={business} className="company-business"><summary>Conoce el negocio de {company.name}</summary><BeginnerGuide key={company.ticker} company={company} onExplore={()=>openFinancialDetails()} /><CompanyAbout company={company} /></details>
         <PriceChart active={section === 'overview'} />
         <div className="data-provenance" aria-label="Disponibilidad y fechas de los datos" hidden={section !== 'overview'}>
           <span><small>{company.reference_basis === 'provider_normalized' ? 'Referencia anual del proveedor' : 'Balance de referencia'}</small><strong>{company.as_of || 'Sin balance cargado'}</strong></span>

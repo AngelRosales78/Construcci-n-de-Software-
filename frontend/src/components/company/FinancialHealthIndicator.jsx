@@ -18,7 +18,7 @@ export default function FinancialHealthIndicator({ altmanZ, asOf, onReviewIndica
       <p className="health-explanation">{selected.meaning}</p>
     </> : <p className="health-explanation">{altmanZ?.availability?.explanation || 'Faltan componentes compatibles del balance y su valoración al cierre. Sin ellos no podemos asignar una zona.'}</p>}
     </div>
-    {known && <div className="altman-result"><p>Puntaje Altman-Z</p><span className="altman-score">{altmanZ.score}</span><p>No es un porcentaje ni una nota sobre 10.</p></div>}
+    {known && <div className="altman-result"><p>Puntaje Altman-Z</p><span className="altman-score">{altmanZ.score}</span><p>No es un porcentaje ni una nota sobre 10.</p><span className="altman-score-reading">Ubícalo en una de estas tres zonas.</span></div>}
     {known && <ol className="altman-zones" aria-label="Zonas de Altman-Z">
       {zones.map(zone => <li key={zone.id} className={`altman-zone zone-${zone.id}`} aria-current={selected?.id === zone.id ? 'true' : undefined}>
         <span className="zone-name">{zone.label}{selected?.id === zone.id && <b aria-label="Resultado de esta empresa"> ✓ Aquí</b>}</span><span className="zone-range">{zone.range}</span>

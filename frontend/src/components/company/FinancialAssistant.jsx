@@ -1,4 +1,4 @@
-import { useEffect,useId,useRef,useState } from 'react'
+import { useEffect,useId,useRef } from 'react'
 import { useFinancialAssistantViewModel } from '../../viewmodels/useFinancialAssistantViewModel'
 import './financial-assistant.css'
 import PendingState from '../shared/PendingState'
@@ -30,7 +30,7 @@ function Answer({ response,chat=false }) {
   return <div className="assistant-answer">
     {!chat && <p className="assistant-answer-context">{response.tickers.join(' y ')} · Ejercicio {response.fiscal_year} · {response.generation_mode==='conversational_ai' ? 'Explicación de IA con evidencias' : response.generation_mode==='local_ai_evidence_routing' ? 'IA con datos de esta pantalla' : response.generation_mode==='context_guard' ? 'Límite del contexto abierto' : 'Lectura calculada'}</p>}
     {chat && <span className="assistant-speaker">FINDSCORE {response.generation_mode==='conversational_ai' ? '· IA' : ''}</span>}
-    {messages.map((message,index)=><p className="assistant-message" key={index}>{message}</p>)}
+    {messages.map((message,index)=><p className={`assistant-message${index===0 ? ' assistant-message-lead' : ''}`} key={index}>{message}</p>)}
     {chat && dates.length>0 && <p className="assistant-cited-dates">Referencias usadas · {dates.join(' · ')}</p>}
     {!!response.answer.examples?.length && <section className="assistant-illustrations" aria-label="Ejemplos ilustrativos"><h4>Un ejemplo para entenderlo</h4><p>Estas cifras son ficticias; no describen a {response.tickers.join(' ni a ')}.</p>{response.answer.examples.map((example,index)=><p className="assistant-example" key={index}>{example}</p>)}</section>}
     {chat && sources.length>0 && <Sources sources={sources}/>}
@@ -44,19 +44,22 @@ export default function FinancialAssistant({ a, b, year, deferred=false,initialM
   const vm=useFinancialAssistantViewModel({a,b,year,deferred,initialMode,initialQuestion})
   year=year || vm.meta?.fiscal_year
   const id=useId()
-  const [expandedTools,setExpandedTools]=useState(false)
   const conversation=useRef(null),stickToBottom=useRef(true)
-  useEffect(()=>{if(stickToBottom.current && conversation.current)conversation.current.scrollTop=conversation.current.scrollHeight},[vm.turns,vm.busy])
+  useEffect(()=>{
+    const log=conversation.current
+    if(!log)return
+    if(!vm.turns.length && vm.busy!=='question'){log.scrollTop=0;return}
+    if(stickToBottom.current)log.scrollTop=log.scrollHeight
+  },[vm.turns,vm.busy])
   const ask=question=>{stickToBottom.current=true;vm.ask(question)}
-  const modes=[['summary','Lectura rápida'],...(!b ? [['changes','Cambios entre años'],['learn','Aprender']] : [])]
+  const modes=[['question','Preguntar','chat'],['summary','Lectura rápida','analysis'],...(!b ? [['changes','Cambios entre años','simulation'],['learn','Aprender','document']] : [])]
   return <section className={`financial-assistant${b ? ' financial-assistant-comparison' : ''}${vm.mode==='question' ? ' is-chat' : ''}`} aria-labelledby={`${id}-title`}>
     <div className="assistant-heading"><div><p className="section-eyebrow">ENTIENDE ANTES DE CONCLUIR</p><h2 id={`${id}-title`}>{b ? 'Entiende la comparación' : 'Tu asistente financiero'}</h2><p>{a}{b && ` y ${b}`} · {year || 'Último ejercicio disponible'}</p></div><span className="assistant-context-badge">{b ? 'Dos empresas' : 'Una empresa'} · Contexto acotado</span></div>
     {!vm.meta && !vm.busy && !vm.error && <button type="button" className="primary-action" onClick={vm.load}>Abrir asistente</button>}
     {vm.busy && vm.busy!=='question' && <PendingState className="assistant-loading">{vm.busy==='summary' ? 'Preparando una lectura de las cifras…' : 'Consultando los datos…'}</PendingState>}
     {vm.error && <div className="assistant-error" role="alert"><p>{vm.error}</p><button type="button" onClick={vm.retry} disabled={!!vm.busy}>Reintentar consulta</button></div>}
     {vm.meta && <>
-      <div className="assistant-primary-tabs"><button type="button" aria-pressed={vm.mode==='question'} onClick={()=>vm.setMode('question')}>Preguntar</button><button type="button" aria-expanded={expandedTools} onClick={()=>setExpandedTools(value=>!value)}>Otras herramientas</button>{vm.turns.length>0 && <button type="button" className="assistant-reset" aria-label="Reiniciar conversación" onClick={vm.reset}>Reiniciar</button>}</div>
-      {expandedTools && <nav className="assistant-modes" aria-label="Herramientas del asistente">{modes.map(([mode,label])=><button type="button" key={mode} aria-pressed={vm.mode===mode} aria-controls={`${id}-${mode}`} onClick={()=>vm.setMode(mode)}>{label}</button>)}</nav>}
+      <nav className="assistant-primary-tabs assistant-tool-navigation" aria-label="Herramientas del asistente">{modes.map(([mode,label,icon])=><button type="button" key={mode} aria-pressed={vm.mode===mode} aria-controls={`${id}-${mode}`} onClick={()=>vm.setMode(mode)}><Icon name={icon} size={16}/>{label}</button>)}{vm.turns.length>0 && <button type="button" className="assistant-reset" aria-label="Reiniciar conversación" onClick={vm.reset}>Reiniciar</button>}</nav>
       {vm.mode==='summary' && <div id={`${id}-summary`}>
         <p className="assistant-section-intro">Lectura automática de los datos disponibles. Las clasificaciones siguen las reglas académicas del proyecto.</p>
         <div className="assistant-overview">{vm.meta.overview.map(group=><section key={group.id} className={`assistant-overview-group assistant-overview-${group.id}`}><h3>{group.title}</h3>{group.message && <p>{group.message}</p>}{group.facts.map(fact=><EvidenceCard key={fact.id} fact={fact}/>)}</section>)}</div>

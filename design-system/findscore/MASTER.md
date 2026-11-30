@@ -50,3 +50,13 @@ Aplicación extendida a toda la web: acceso, registro y recuperación, inicio, c
 Entradas de página (560 ms), panel IA (540 ms), icono de bienvenida y preguntas escalonadas, elevación de destinos administrativos (8 px), zoom de fotografías (1,065), desplazamiento de flechas y brillo de botones al pasar el cursor. Son efectos finitos y reversibles, sin bucles decorativos. El foco del teclado cancela la entrada de una sección para mantener accesibles sus controles. Las elecciones Automáticas/Activadas/Reducidas siguen funcionando.
 
 Revisar en Chrome local: filtros, búsqueda, favoritos, navegación a la ficha y retorno, foco, tamaños 1440/768/390/320 px y preferencia de movimiento. Probar la compilación y los controles afectados. No cambiar datos, pagos, modelos de IA ni Android como parte de una mejora visual.
+
+## Recorrido para personas que empiezan
+
+- Inicio: una búsqueda principal y un recorrido visible de negocio → balance → pregunta. El acceso «Soy nuevo» lleva el foco a esa sección; no abre una segunda explicación superpuesta ni obliga a seguir el orden.
+- Recientes: logos existentes, nombres legibles y fecha breve en hora de Lima. La fecha completa se conserva en `time` y su título.
+- Catálogo: texto visible «Ver ficha», además de la flecha. El tamaño en bolsa, PER y ROE continúan disponibles; la ficha aporta sus explicaciones y fechas.
+- Empresa: antes de la clasificación se muestra un extracto de la reseña existente. Un acceso abre el negocio completo y lleva allí el foco. No se genera ni completa la descripción con IA.
+- Asistente: Preguntar, Lectura rápida, Cambios entre años y Aprender permanecen visibles. La comparación conserva solo las herramientas compatibles. La primera parte de una respuesta tiene mayor jerarquía, sin alterar su texto ni sus fuentes.
+- Movimiento: estado y vista previa accesibles en la cabecera grande y en el menú lateral de pantallas pequeñas. Automáticas mantiene la preferencia del sistema; el usuario decide si activa los efectos para FINDSCORE.
+- En móvil se acorta la bienvenida decorativa del chat, manteniendo instrucciones, herramientas, sugerencias y editor. El historial solo se desplaza hacia el final cuando hay una pregunta o respuesta, no cuando aparece la bienvenida.
