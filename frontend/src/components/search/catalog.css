@@ -9,6 +9,7 @@
  padding:0 0 22px;margin:0;min-height:0;
 }
 .catalog-heading,.catalog-search-tools {min-width:0;}
+.catalog-heading {border-left:3px solid var(--accent);padding-left:20px;}
 .workspace-shell .workspace-content .company-search .search-header h1 {font:500 clamp(28px,2.6vw,36px)/1.2 var(--body-font);letter-spacing:-.02em;margin:8px 0 10px;}
 .workspace-shell .workspace-content .company-search .section-description {font:400 15px/1.5 var(--body-font);margin:0;}
 .workspace-shell .workspace-content .company-search .section-eyebrow {font:500 11px/1.5 var(--body-font);letter-spacing:.07em;margin:0;}
@@ -16,19 +17,30 @@
 .workspace-shell .workspace-content .company-search .search-header .search-bar {width:100%;margin:0;}
 .workspace-shell .workspace-content .company-search .search-input-wrapper {min-height:52px;}
 .catalog-search-tools .motion-control {align-self:flex-end;}
-.workspace-shell .workspace-content .company-search .catalog-notice {margin:14px 0 20px;padding:9px 12px;}
-.workspace-shell .workspace-content .company-search .results-heading {margin:0 0 10px;padding:0;align-items:center;}
+.workspace-shell .workspace-content .company-search .catalog-notice {margin:0 0 20px;padding:12px 0;background:transparent;border:0;border-top:1px solid var(--rule);border-radius:0;}
+.workspace-shell .workspace-content .company-search .results-heading {margin:24px 0 6px;padding:0;align-items:center;gap:12px;}
 .workspace-shell .workspace-content .company-search .results-heading h2 {font:500 21px/1.35 var(--body-font);letter-spacing:-.01em;margin:0;}
 .workspace-shell .workspace-content .company-search .results-heading > span {font:400 13px/1.5 var(--body-font);}
-.workspace-shell .workspace-content .company-search .sector-shortcuts {margin:8px 0 16px;}
-.workspace-shell .workspace-content .company-search .sector-shortcuts button {font:400 14px/1.4 var(--body-font);}
-.workspace-shell .workspace-content .company-search .company-filters {gap:8px 18px;}
+.workspace-shell .workspace-content .company-search .catalog-result-count {display:inline-flex;align-items:baseline;gap:6px;padding:5px 10px;border:1px solid var(--rule);border-radius:4px;white-space:nowrap;}
+.catalog-result-count strong {font:500 17px/1.2 'IBM Plex Mono',monospace;color:var(--ink);}
+.catalog-filter-panel {padding:0 20px 12px;background:var(--paper-white);border:1px solid var(--rule);border-radius:8px;}
+.workspace-shell .workspace-content .company-search .sector-shortcuts {margin:0 0 18px;padding:0;gap:0 20px;border-bottom:1px solid var(--rule);justify-content:flex-start;}
+.workspace-shell .workspace-content .company-search .sector-shortcuts button {position:relative;font:400 14px/1.4 var(--body-font);min-height:52px;padding:12px 0;border:0;border-radius:0;background:transparent;color:var(--ink-soft);}
+.workspace-shell .workspace-content .company-search .sector-shortcuts button::after {content:'';position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--accent);transform:scaleX(0);transform-origin:left;}
+.workspace-shell .workspace-content .company-search .sector-shortcuts button[aria-pressed=true] {color:var(--accent);background:transparent;font-weight:500;}
+.workspace-shell .workspace-content .company-search .sector-shortcuts button[aria-pressed=true]::after {transform:scaleX(1);}
+.workspace-shell .workspace-content .company-search .sector-shortcuts button:focus-visible {outline:2px solid var(--ink);outline-offset:3px;}
+.workspace-shell .workspace-content .company-search .company-filters {grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px 18px;align-items:end;margin:0;}
+.workspace-shell .workspace-content .company-search .company-filters .filter-group {display:grid;grid-template-columns:minmax(0,1fr);grid-row:1;}
+.workspace-shell .workspace-content .company-search .company-filters .filter-group select {width:100%;max-width:none;font-size:15px;border-radius:4px;background:var(--paper);}
 .workspace-shell .workspace-content .company-search .filter-group {gap:5px;}
 .workspace-shell .workspace-content .company-search .filter-group label {margin:0;font:400 14px/1.4 var(--body-font);}
-.workspace-shell .workspace-content .company-search .active-filter {margin:0;padding:0;min-height:0;gap:8px;}
-.workspace-shell .workspace-content .company-search .active-filter button {padding:6px 8px;font-size:13px;}
-.workspace-shell .workspace-content .company-search .coverage-filter {display:flex;align-items:center;gap:10px;min-height:40px;margin:8px 0 0;font:400 14px/1.45 var(--body-font);}
-.workspace-shell .workspace-content .company-search .catalog-reading-note {margin:0 0 16px;font:400 13px/1.5 var(--body-font);}
+.workspace-shell .workspace-content .company-search .active-filter {grid-column:3;grid-row:1;margin:0;padding:0;min-height:44px;gap:0;border:0;}
+.workspace-shell .workspace-content .company-search .active-filter > span {display:none;}
+.workspace-shell .workspace-content .company-search .active-filter button {padding:6px 8px;font-size:13px;text-underline-offset:4px;}
+.workspace-shell .workspace-content .company-search .coverage-filter {display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0 0;font:400 14px/1.45 var(--body-font);cursor:pointer;}
+.workspace-shell .workspace-content .company-search .coverage-filter input {accent-color:var(--ink);width:18px;height:18px;min-height:0;flex-shrink:0;}
+.workspace-shell .workspace-content .company-search .catalog-reading-note {margin:0 0 18px;font:400 13px/1.5 var(--body-font);}
 .workspace-shell .workspace-content .company-search .company-list {gap:12px;}
 .workspace-shell .workspace-content .company-search .company-list .company-card-wrapper {grid-template-columns:minmax(0,1fr) 132px;border-radius:8px;}
 .workspace-shell .workspace-content .company-search .company-list .company-card {
@@ -49,6 +61,8 @@
 .workspace-shell .workspace-content .company-search .company-list .company-card-action > span {display:inline-block;font-size:22px;}
 .workspace-shell .workspace-content .company-search .company-list .company-card-wrapper:focus-within {border-color:#5a775c;box-shadow:inset 4px 0 #597a61;}
 @media(any-hover:hover) and (any-pointer:fine) {
+ .workspace-shell .workspace-content .company-search .sector-shortcuts button:hover {color:var(--accent);background:transparent;}
+ .workspace-shell .workspace-content .company-search .sector-shortcuts button:hover::after {transform:scaleX(1);}
  .workspace-shell .workspace-content .company-search .company-list .company-card-wrapper:hover {background:#edf0e5;border-color:#83967c;}
  .workspace-shell .workspace-content .company-search .company-list .company-card:hover {background:transparent;}
 }
@@ -61,6 +75,11 @@
  .workspace-shell .workspace-header {flex-wrap:nowrap;gap:8px;}
  .workspace-shell .workspace-content .company-search .search-header {grid-template-columns:minmax(0,1fr);gap:18px;padding-bottom:18px;}
  .catalog-search-tools .motion-control {align-self:flex-start;}
+ .catalog-heading {padding-left:14px;}
+ .catalog-filter-panel {padding:16px 16px 8px;}
+ .workspace-shell .workspace-content .company-search .company-filters {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .workspace-shell .workspace-content .company-search .active-filter {grid-column:1/-1;grid-row:2;min-height:32px;}
+ .workspace-shell .workspace-content .company-search .active-filter button {min-height:32px;padding:4px 0;}
  .workspace-shell .workspace-content .company-search .company-list .company-card-wrapper {grid-template-columns:minmax(0,1fr);}
  .workspace-shell .workspace-content .company-search .company-list .company-card {padding:18px;gap:5px 12px;}
  .workspace-shell .workspace-content .company-search .company-list .company-name {font-size:20px;}
@@ -69,6 +88,11 @@
  .workspace-shell .workspace-content .company-search .company-list .company-card-wrapper > .favorite-button {justify-self:start;margin:0 18px 16px;}
 }
 @media(max-width:480px) {
+ .workspace-shell .workspace-content .company-search .company-filters {grid-template-columns:minmax(0,1fr);gap:12px;}
+ .workspace-shell .workspace-content .company-search .company-filters .filter-group {grid-row:auto;}
+ .workspace-shell .workspace-content .company-search .active-filter {grid-row:auto;}
+ .workspace-shell .workspace-content .company-search .results-heading {align-items:flex-start;}
+ .workspace-shell .workspace-content .company-search .results-heading h2 {font-size:19px;}
  .workspace-shell .workspace-content .company-search .company-list .company-metrics {grid-template-columns:minmax(0,1fr);gap:12px;}
  .workspace-shell .workspace-content .company-search .company-list .company-metrics .metric {grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;}
  .workspace-shell .workspace-content .company-search .company-list .metric-value {font-size:13px;text-align:right;}

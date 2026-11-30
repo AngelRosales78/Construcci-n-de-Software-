@@ -8,14 +8,14 @@ import CompanyMark from '../shared/CompanyMark'
 import ScoreComparison from './ScoreComparison'
 import FinancialAssistant from '../company/FinancialAssistant'
 import AskAI from '../shared/AskAI'
+import PageHeading from '../shared/PageHeading'
 
 const labels = { liquidity: 'Liquidez', profitability: 'Rentabilidad', solvency: 'Solvencia', efficiency: 'Eficiencia', growth: 'Crecimiento' }
 
 export default function ComparisonPage() {
   const vm = useComparisonViewModel()
   return <WorkspaceLayout><div className="comparison-page">
-    <p className="section-eyebrow">COMPARADOR DE EMPRESAS</p><h1>Compara dos empresas</h1>
-    <p>Selecciona dos empresas distintas. Las fechas y los datos disponibles determinan qué se puede comparar.</p>
+    <PageHeading eyebrow="DOS PERSPECTIVAS, UNA LECTURA" title="Compara dos empresas" icon="simulation" description="Selecciona dos empresas distintas. Las fechas y los datos disponibles determinan qué se puede comparar."/>
     {vm.accessLoading && <p role="status">Verificando acceso…</p>}
     {vm.accessError && <div role="alert"><p>{vm.accessError}</p><button onClick={vm.refreshAccess}>Reintentar acceso</button></div>}
     {!vm.accessLoading && !vm.accessError && !vm.pro && <section className="comparison-access"><h2>Vista previa · Plan Free</h2>

@@ -11,6 +11,7 @@ import './clarity.css'
 import './findscore.css'
 import './auth-layout.css'
 import './motion.css'
+import './interface.css'
 import {initMotionPreference} from './utils/motionPreference'
 
 initMotionPreference()

@@ -27,12 +27,14 @@ export default function CompanySearch() {
       <div className="catalog-notice"><p><strong>Catálogo S&amp;P 500 y altas manuales.</strong> Cada ficha indica sus datos disponibles y si su pertenencia al índice está verificada.</p></div>
       <div className="search-content">
         <section className="search-main" aria-label="Resultados de búsqueda">
-          <div className="results-heading"><h2>{params.q ? `Resultados para “${params.q}”` : 'Empresas del catálogo'}</h2><span>{loading ? 'Consultando…' : `${count} resultados`}</span></div>
+          <section className="catalog-filter-panel" aria-label="Filtros del catálogo">
           <SectorExplorer compact selected={params.sector} onSelect={sector => handleFilterChange({ sector, ordering: params.ordering })} />
           <CompanyFilters onFilterChange={handleFilterChange}
             initialSector={params.sector} initialOrdering={params.ordering} />
           <label className="coverage-filter"><input type="checkbox" checked={params.withData} onChange={event => setWithData(event.target.checked)} /> Solo con indicadores o balances cargados</label>
-          <p className="catalog-reading-note">Cifras históricas. Abre una ficha para consultar qué significan, sus fechas y fuentes.</p>
+          </section>
+          <div className="results-heading"><h2>{params.q ? `Resultados para “${params.q}”` : 'Empresas del catálogo'}</h2><span className="catalog-result-count" role="status" aria-live="polite" aria-atomic="true">{loading ? 'Consultando…' : <><strong>{count}</strong> resultados</>}</span></div>
+          <p className="catalog-reading-note">Cifras históricas · Cada ficha explica sus indicadores, fechas y fuentes.</p>
           {favorites.error && <div role="alert"><p>{favorites.error}</p><button onClick={favorites.reload}>Reintentar favoritos</button></div>}
           <ActionNotice message={favorites.message}><Link to="/favorites">Ver favoritos →</Link></ActionNotice>
           <div className="search-results-stage" aria-busy={loading}>{error ? <div className="search-error" role="alert"><p>{error}</p><button type="button" onClick={retry}>Reintentar</button></div> : <CompanyList companies={companies} loading={loading} favorites={favorites} />}</div>

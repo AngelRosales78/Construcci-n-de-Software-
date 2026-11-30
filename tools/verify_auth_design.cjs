@@ -4,7 +4,7 @@ const {chromium}=require(require.resolve('playwright',{paths:[path.join(repo,'fr
 ;(async()=>{
   const out=path.resolve(repo,'../output/findscore-auth')
   fs.mkdirSync(out,{recursive:true})
-  const browser=await chromium.launch({channel:'msedge',headless:true})
+  const browser=await chromium.launch({channel:'chrome',headless:true})
   const errors=[],measurements=[]
   try {
     const page=await browser.newPage({viewport:{width:1440,height:1000}})
@@ -18,6 +18,7 @@ const {chromium}=require(require.resolve('playwright',{paths:[path.join(repo,'fr
       for(const [width,height] of [[1920,1080],[1440,1000],[1024,900],[768,1024],[390,844],[360,800],[320,720]]){
         await page.setViewportSize({width,height})
         await page.evaluate(()=>scrollTo(0,0))
+        await page.waitForTimeout(900)
         const values=await page.evaluate(()=>({
           overflow:document.documentElement.scrollWidth>innerWidth,
           card:document.querySelector('.auth-card').getBoundingClientRect().width,

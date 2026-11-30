@@ -4,11 +4,12 @@ import ConfirmationDialog from './ConfirmationDialog'
 import { useProfileViewModel } from '../../viewmodels/useProfileViewModel'
 import './account.css'
 import ActionNotice from '../shared/ActionNotice'
+import PageHeading from '../shared/PageHeading'
 
 export default function ProfilePage() {
   const vm = useProfileViewModel()
   return <WorkspaceLayout><div className="account-page profile-page">
-    <h1>Mi perfil</h1><Link to="/profile/subscription">Suscripción y comprobantes</Link>
+    <PageHeading eyebrow="TU ESPACIO" title="Mi perfil" icon="users" description="Personaliza tu cuenta y mantén tu información al día."/><Link to="/profile/subscription">Suscripción y comprobantes</Link>
     {vm.profile.loading && <p role="status">Consultando perfil…</p>}
     {(vm.error || vm.profile.error) && <p role="alert">{vm.error || vm.profile.error}</p>}
     <ActionNotice message={vm.message}/>

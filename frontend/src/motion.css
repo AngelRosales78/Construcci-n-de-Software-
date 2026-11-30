@@ -33,6 +33,7 @@
 :root[data-motion-mode=full] .workspace-sidebar nav .ui-icon{transition:transform 320ms var(--motion-ease)!important}
 :root[data-motion-mode=full] .workspace-content .company-card-action>span{transition:transform 300ms var(--motion-ease)!important}
 :root[data-motion-mode=full] .workspace-content .favorite-glyph{transition:transform 300ms var(--motion-ease),color 220ms ease!important}
+:root[data-motion-mode=full] .workspace-content .company-search .sector-shortcuts button::after{transition:transform 260ms var(--motion-ease)!important}
 :root[data-motion-mode=full] .workspace-content .hero-company-image>img{transition:transform 800ms var(--motion-ease)!important}
 :root[data-motion-mode=full] .workspace-content .text-action{background-image:linear-gradient(currentColor,currentColor);background-position:0 100%;background-repeat:no-repeat;background-size:0% 2px;transition:background-size 360ms ease,color 220ms ease,text-underline-offset 300ms ease!important}
 :root[data-motion-mode=full] :is(.workspace-shell,.auth-layout) :is(input,textarea,select){transition:border-color 220ms ease,box-shadow 260ms ease!important}

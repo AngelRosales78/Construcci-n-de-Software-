@@ -2,6 +2,33 @@
 
 final result: passed
 
+## Interfaz web completa · FINDSCORE
+
+Se extendió la dirección existente a acceso, registro, recuperación, inicio, catálogo, ficha y pestañas, conversación IA, comparador, favoritos, alertas y preferencias, perfil, planes y administración. Se conserva la paleta bosque/crema/salvia/terracota. Se usan fuentes ya alojadas: Bitter para títulos editoriales, Plex Sans para interfaz y Plex Mono para datos. `PageHeading` da una jerarquía común a las secciones; `interface.css` reúne el acabado final.
+
+Administración incorpora una portada con los totales reales del servicio, destinos con iconos, tablas y formularios legibles y estados de navegación exclusivos. El asistente distingue mensajes propios y respuestas, mantiene el editor anclado en el panel y muestra las consultas restantes con una barra derivada de datos reales. El asistente integrado en la ficha también conserva su bienvenida y conversación; su carga asíncrona se comprobó después de esperar al formulario.
+
+### Evidencia visual e interacción
+
+- Antes y después: `../output/interface-system/before/` y `after/`, Chrome local nuevo, 1440 × 1000 px, densidad 1 y mismas rutas/cuentas. Se guardaron e inspeccionaron capturas de inicio, acceso, planes, perfil, asistente, administración y sus vistas pequeñas. No se reutiliza el perfil personal de Chrome.
+- Recorrido general: `tools/verify_interface_system.cjs --after`. Aprobadas las comprobaciones de distribución a 1440/768/390/320 px, editor IA dentro del panel, saludo conversacional, hover real y movimiento reducido. 35 capturas registradas y ningún error de página. Se comprobaron además las tres pestañas de empresa y el comparador con selección a 1440 y 390 px.
+- Acceso, registro y recuperación: `tools/verify_auth_design.cjs`, ahora en Chrome. 21 combinaciones de pantalla, campos legibles, validación, mostrar/ocultar contraseña y movimiento reducido; cero envíos de formularios al servidor durante esta revisión.
+- Demostración breve: `tools/record_interface_motion.cjs`. Destino administrativo elevado 8 px, icono inclinado, sector elevado 7 px e imagen ampliada 1,065; apertura del asistente y estados de botones. Vídeo: `../output/interface-system/demo/FINDSCORE-recorrido.webm`. Las capturas estáticas no sustituyen estas mediciones del movimiento.
+
+Se corrigieron durante la revisión el contraste del título sobre la portada administrativa, la doble selección visual del menú, el espacio de la nota lateral y un desbordamiento inferior a un píxel de la cabecera a 320 px. En esa anchura se simplifica la cabecera y el título completo permanece en el contenido. Las mediciones de registro esperan a que termine la entrada animada para comparar las filas.
+
+### Validación y límites
+
+172 pruebas web aprobadas. Tras los últimos ajustes de catálogo administrativo y cuota visual se repitieron las 9 pruebas afectadas y pasaron. Compilación de producción final comprobada. Sin dependencias nuevas de animación ni fuentes externas añadidas. No se editaron Android, backend, datos financieros ni proveedores de IA. No se guardaron cambios de cuentas, límites o pagos durante el recorrido. No se afirma una auditoría completa de accesibilidad ni una validación de cobros o respuestas financieras remotas.
+
+## Primera pasada con UI UX Pro Max
+
+Se instaló y consultó la skill solicitada. Las recomendaciones automáticas de tema oscuro, paleta y fuentes se descartaron por no encajar con el producto. Los criterios adaptados están en `design-system/findscore/MASTER.md`.
+
+Aplicación acotada al catálogo: cabecera con acento de marca, controles agrupados, accesos de sector con subrayado animado, total contextual junto a los resultados y selectores completos en móvil. Se conserva la identidad cromática, la fuente del catálogo, la información sobre cobertura y los datos existentes.
+
+Comprobación final en una sesión local nueva de Chrome: navegación, orden, sector, retorno desde ficha, movimiento reducido/activado y ausencia de desbordamiento a 1440/768/390/320 px. Capturas guardadas e inspeccionadas en `../output/technology-catalog/`; `before-hover.png` corresponde al estado anterior a esta pasada y `catalog-1440.png`, `catalog-390.png`, `catalog-320.png` al resultado. Sin errores de página. Aprobadas las 15 pruebas de búsqueda y la compilación final. No se afirma una auditoría completa de accesibilidad ni un rediseño de las demás pantallas.
+
 ## Catálogo de Tecnología · 30 de noviembre de 2026
 
 Ruta revisada: `/search?sector=technology`, en una sesión local de Google Chrome. Se conserva el catálogo funcional; la tipografía del catálogo cambia a IBM Plex Sans y las cifras a IBM Plex Mono. La marca y las otras pantallas mantienen sus familias anteriores.

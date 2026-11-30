@@ -3,12 +3,13 @@ import WorkspaceLayout from '../layout/WorkspaceLayout'
 import { useNotificationsViewModel } from '../../viewmodels/useNotificationsViewModel'
 import NotificationItems from './NotificationItems'
 import Icon from '../shared/Icon'
+import PageHeading from '../shared/PageHeading'
 import './notifications.css'
 
 export default function NotificationsPage() {
   const vm=useNotificationsViewModel()
   return <WorkspaceLayout><section className="notification-page">
-    <p className="section-eyebrow">SIGUE LO QUE TE INTERESA</p><h1>Alertas de tus empresas</h1><p className="section-description">Entérate cuando cambie la clasificación del balance de una empresa que guardaste en favoritos.</p>
+    <PageHeading eyebrow="SIGUE LO QUE TE INTERESA" title="Alertas de tus empresas" icon="bell" description="Entérate cuando cambie la clasificación del balance de una empresa que guardaste en favoritos."/>
     <div className="notification-links"><Link to="/profile/notifications">Preferencias de avisos</Link>
       <button onClick={vm.refresh}>Actualizar lista</button>
       <button disabled={vm.busy||vm.resource.loading||!vm.resource.data?.unread_count} onClick={()=>vm.mark(true)}>Marcar todos como leídos</button></div>

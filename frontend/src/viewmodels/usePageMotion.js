@@ -13,7 +13,7 @@ export function usePageMotion(pathname) {
     }),{threshold:0.08})
     const scan=()=>{
       if(isMotionReduced())return
-      element.querySelectorAll('.sector-tile,.company-card-wrapper,.company-explore-grid article,.metric-card,.admin-destinations > a,.ai-policy-panel,.assistant-turn,.plan-card,.checkout-review').forEach((target,index)=>{
+      element.querySelectorAll('.page-heading,.sector-tile,.company-card-wrapper,.company-explore-grid article,.metric-card,.admin-destinations > a,.admin-summary,.ai-policy-panel,.monitoring-stats > article,.assistant-turn,.plan-card,.checkout-review,.sprint3-panel,.home-purpose-strip > article,.alerts-explainer,.alerts-steps > li,.favorites-list > li,.comparison-selectors > div,.notification-preferences').forEach((target,index)=>{
         if(seen.has(target))return
         seen.add(target);target.style.setProperty('--reveal-delay',`${(index%4)*65}ms`)
         target.dataset.motion='pending';reveal.observe(target)

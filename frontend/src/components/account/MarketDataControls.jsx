@@ -1,8 +1,10 @@
 import ConfirmationDialog from './ConfirmationDialog'
 import { sectorLabel } from '../../utils/financialPresentation'
+import Icon from '../shared/Icon'
 
 export default function MarketDataControls({ market, sectors, usage }) {
   return <section className="catalog-market" aria-label="Actualización y alta de empresas">
+    <div className="catalog-operations-heading"><Icon name="document" size={24}/><div><h2>Actualiza el catálogo</h2><p>Verifica nuevas empresas o consulta precios históricos.</p></div></div>
     {usage && <p>Consultas de precios hoy: {usage.calls}/{usage.limit}. Límite interno diario, con reinicio a las 00:00 UTC.</p>}
     <p>La actualización consulta precios históricos ajustados. Los indicadores y balances conservan sus propias fechas.</p>
     {market.busy && <p role="status">Consultando y validando datos… Esta operación puede tardar unos segundos.</p>}

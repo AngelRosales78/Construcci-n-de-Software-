@@ -6,6 +6,7 @@ import AIAllowance from '../shared/AIAllowance'
 import {useEffect,useRef} from 'react'
 import PlanOffer,{planPrice} from './PlanOffer'
 import {isMotionReduced} from '../../utils/motionPreference'
+import PageHeading from '../shared/PageHeading'
 
 const date = value => value ? new Date(value).toLocaleString('es-PE') : 'Sin vencimiento asignado'
 const emailStatus = { sent: 'Copia enviada por correo', local: 'Copia preparada en la salida local del servidor',
@@ -18,8 +19,7 @@ export default function SubscriptionPage() {
   const checkoutHeading=useRef(null)
   useEffect(()=>{if(vm.checkoutOpen){checkoutHeading.current?.focus({preventScroll:true});checkoutHeading.current?.scrollIntoView?.({behavior:isMotionReduced() ? 'auto' : 'smooth',block:'start'})}},[vm.checkoutOpen])
   return <WorkspaceLayout><div className="subscription-page">
-    <p className="section-eyebrow">MI PERFIL</p><h1>Mi suscripción</h1>
-    <p>Más espacio para preguntar, entender y comparar empresas. Sin cargos automáticos.</p>
+    <PageHeading eyebrow="AMPLÍA TU LECTURA" title="Mi suscripción" icon="document" description="Más espacio para preguntar, entender y comparar empresas. Sin cargos automáticos."/>
     <AIAllowance usage={state?.ai_usage} compact/>
     {plans && <p className="payment-test-badge">Entorno de pruebas · Sin cobros reales</p>}
     {vm.loading && <p role="status">Consultando suscripción…</p>}

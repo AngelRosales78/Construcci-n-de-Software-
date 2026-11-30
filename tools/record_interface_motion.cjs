@@ -1,0 +1,30 @@
+// Short, local demonstration of the interface. It never submits administrative changes.
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const repo=path.resolve(__dirname,'..'),out=path.resolve(repo,'../output/interface-system/demo')
+const {chromium}=require(require.resolve('playwright',{paths:[path.join(repo,'frontend')]}))
+;(async()=>{
+ fs.mkdirSync(out,{recursive:true})
+ const browser=await chromium.launch({channel:'chrome',headless:true})
+ const context=await browser.newContext({viewport:{width:1440,height:900},recordVideo:{dir:path.join(out,'raw'),size:{width:1440,height:900}}}),page=await context.newPage(),report={}
+ try{
+  const c=JSON.parse(fs.readFileSync(path.resolve(repo,'../presentation_runtime_sprint3/sprint4_admin_credentials.json'),'utf8').replace(/^\uFEFF/,''))
+  await page.goto('http://127.0.0.1:55193/login');await page.locator('#username').fill(c.username);await page.locator('#password').fill(c.password);await page.getByRole('button',{name:'Iniciar sesión',exact:true}).click();await page.waitForURL(/\/(admin-panel|dashboard)$/)
+  await page.goto('http://127.0.0.1:55193/admin-panel');await page.locator('.admin-destinations a').first().waitFor();await page.evaluate(()=>document.fonts.ready);await page.waitForTimeout(1200)
+  const dest=page.locator('.admin-destinations a').first();await dest.hover();await page.waitForTimeout(650)
+  report.admin=await dest.evaluate(el=>({transform:getComputedStyle(el).transform,icon:getComputedStyle(el.querySelector('.admin-destination-icon')).transform}))
+  assert.notEqual(report.admin.transform,'none');await page.screenshot({path:path.join(out,'admin.png')})
+  await page.waitForTimeout(900);await page.locator('.admin-destinations a').nth(1).hover();await page.waitForTimeout(1200)
+  await page.goto('http://127.0.0.1:55193/admin-panel/monitoring?section=ai-limits');await page.getByRole('spinbutton',{name:'Plan Free'}).waitFor();await page.waitForTimeout(1000);await page.screenshot({path:path.join(out,'admin-limits.png')})
+  await page.goto('http://127.0.0.1:55193/dashboard');await page.locator('.hero-company-image').waitFor();await page.waitForTimeout(1000)
+  await page.locator('.hero-search .primary-action').hover();await page.waitForTimeout(1000);await page.locator('.hero-company-image').hover();await page.waitForTimeout(1500)
+  const tile=page.locator('.sector-tile').first();await tile.scrollIntoViewIfNeeded();await tile.hover();await page.waitForTimeout(900)
+  report.sector=await tile.evaluate(el=>({transform:getComputedStyle(el).transform,image:getComputedStyle(el.querySelector('img')).transform}))
+  assert.notEqual(report.sector.image,'none');await page.waitForTimeout(1000)
+  await page.goto('http://127.0.0.1:55193/company/AAPL');await page.locator('.company-explore-grid').waitFor();await page.waitForTimeout(1000)
+  await page.locator('.company-explore-grid article').first().hover();await page.waitForTimeout(1200)
+  await page.getByRole('button',{name:'Abrir asistente IA',exact:true}).click();const dialog=page.getByRole('dialog',{name:'Entiende las cifras con IA'});await dialog.getByLabel('Tu pregunta',{exact:true}).waitFor();await page.waitForTimeout(1500)
+  await dialog.locator('.assistant-suggestions button').first().hover();await page.waitForTimeout(1000);await page.screenshot({path:path.join(out,'assistant.png')});await page.keyboard.press('Escape')
+  await page.goto('http://127.0.0.1:55193/profile/subscription');await page.locator('.plan-pro').waitFor();await page.locator('.plan-pro').scrollIntoViewIfNeeded();await page.locator('.plan-pro').hover();await page.waitForTimeout(1400)
+  fs.writeFileSync(path.join(out,'motion.json'),JSON.stringify(report,null,2));process.stdout.write(JSON.stringify(report)+'\n')
+ }finally{const video=page.video();await context.close();fs.copyFileSync(await video.path(),path.join(out,'FINDSCORE-recorrido.webm'));await browser.close()}
+})().catch(error=>{process.stderr.write(String(error.stack||error)+'\n');process.exitCode=1})

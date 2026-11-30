@@ -43,7 +43,7 @@ export default function WorkspaceLayout({ children }) {
       previousFocus?.focus()
     }
   }, [menuOpen])
-  return <div className="workspace-shell">
+  return <div className={`workspace-shell${pathname.startsWith('/admin-panel') ? ' workspace-admin' : ''}`}>
     <a className="skip-link" href="#workspace-content">Ir al contenido</a>
     {menuOpen && <button className="navigation-backdrop" aria-label="Cerrar navegación" onClick={() => setMenuOpen(false)} />}
     <aside ref={sidebar} className={`workspace-sidebar ${menuOpen ? 'is-open' : ''}`} id="primary-sidebar">
@@ -67,7 +67,7 @@ export default function WorkspaceLayout({ children }) {
     </aside>
     <header className="workspace-header">
       <div className="workspace-heading"><button className="navigation-toggle" aria-label="Abrir navegación" aria-expanded={menuOpen} aria-controls="primary-sidebar" onClick={() => setMenuOpen(!menuOpen)}>☰</button><span>FINDSCORE</span><small>{pageLabel}</small></div>
-      <div className="workspace-account"><button type="button" className="mobile-ai-trigger" aria-label="Abrir asistente IA" aria-haspopup="dialog" onClick={()=>openAssistant()}><Icon name="chat" size={17}/><span>IA</span></button><Link className="account-identity" to="/profile"><span className="account-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover'}} /> : name.slice(0, 1).toUpperCase()}</span><span className="account-name">{name}</span></Link>
+      <div className="workspace-account"><button type="button" className="mobile-ai-trigger" aria-label="Abrir asistente IA" aria-haspopup="dialog" onClick={()=>openAssistant()}><Icon name="chat" size={18}/><span className="assistant-trigger-label">Asistente <b>IA</b></span></button><Link className="account-identity" to="/profile"><span className="account-avatar" aria-hidden="true">{avatarUrl ? <img src={avatarUrl} alt="" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover'}} /> : name.slice(0, 1).toUpperCase()}</span><span className="account-name">{name}</span></Link>
         {role==='admin' && <Link className="admin-header-link" to="/admin-panel" aria-label="Abrir administración">Administrar →</Link>}<NotificationBell />
         <button className="logout-button" aria-label={leaving ? 'Cerrando…' : 'Cerrar Sesión'} onClick={logout} disabled={leaving}>
           <span className="logout-label">{leaving ? 'Cerrando…' : 'Cerrar Sesión'}</span>

@@ -6,13 +6,13 @@ import TagsPanel from './TagsPanel'
 import { useState } from 'react'
 import ActionNotice from '../shared/ActionNotice'
 import Icon from '../shared/Icon'
+import PageHeading from '../shared/PageHeading'
 
 export default function FavoritesPage() {
   const favorites = useFavoritesViewModel()
   const [filter, setFilter] = useState(null)
   return <WorkspaceLayout><section className="favorites-page">
-    <p className="section-eyebrow">TU LISTA PERSONAL</p><h1>Mis favoritos</h1>
-    <p>Guarda empresas desde el explorador o su ficha. Tu lista pertenece a tu cuenta.</p>
+    <PageHeading eyebrow="TU LISTA PERSONAL" title="Mis favoritos" icon="bookmark" description="Guarda empresas desde el explorador o su ficha. Tu lista pertenece a tu cuenta."/>
     <div className="favorites-toolbar"><div><p aria-live="polite">{favorites.ready || favorites.items.length > 0 ? `${favorites.items.length} ${favorites.items.length === 1 ? 'empresa guardada' : 'empresas guardadas'}` : favorites.loading ? 'Consultando tu lista…' : 'Lista pendiente de consultar'}</p>
     {favorites.lastSynced && <p className="pillar-muted">{favorites.ready ? 'Sincronizado' : 'Copia anterior, pendiente de conexión'}: {new Date(favorites.lastSynced).toLocaleTimeString('es-PE')}</p>}
     </div><button type="button" onClick={favorites.reload} disabled={favorites.loading}>Actualizar favoritos</button></div>

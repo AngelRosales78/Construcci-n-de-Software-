@@ -4,12 +4,12 @@ import { useNotificationPreferencesViewModel } from '../../viewmodels/useNotific
 import './notifications.css'
 import ActionNotice from '../shared/ActionNotice'
 import PendingState from '../shared/PendingState'
+import PageHeading from '../shared/PageHeading'
 
 export default function NotificationPreferencesPage() {
   const vm=useNotificationPreferencesViewModel()
   return <WorkspaceLayout><section className="notification-page">
-    <h1>Preferencias de avisos</h1><Link to="/notifications">Ver mis avisos</Link>
-    <p>Los cambios se guardan automáticamente. Desactivarlos no borra avisos anteriores.</p>
+    <PageHeading eyebrow="A TU MANERA" title="Preferencias de avisos" icon="settings" description="Los cambios se guardan automáticamente. Desactivarlos no borra avisos anteriores."/><Link to="/notifications">Ver mis avisos</Link>
     {vm.resource.loading&&<p role="status">Consultando preferencias…</p>}
     {(vm.error||vm.resource.error)&&<p role="alert">{vm.error||vm.resource.error}</p>}
     {vm.busy&&<PendingState>Guardando…</PendingState>}<ActionNotice message={vm.message}/>

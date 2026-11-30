@@ -4,6 +4,7 @@ import WorkspaceLayout from '../layout/WorkspaceLayout'
 import ConfirmationDialog from './ConfirmationDialog'
 import { useAdminUsersViewModel } from '../../viewmodels/useAdminUsersViewModel'
 import './account.css'
+import PageHeading from '../shared/PageHeading'
 
 export default function AdminUsersPage() {
   const vm = useAdminUsersViewModel()
@@ -11,7 +12,7 @@ export default function AdminUsersPage() {
   const appliedQuery = vm.params.get('q') || ''
   useEffect(() => setQuery(appliedQuery), [appliedQuery])
   return <WorkspaceLayout><div className="account-page">
-    <Link to="/admin-panel">Volver a administración</Link><h1>Usuarios</h1>
+    <Link to="/admin-panel">Volver a administración</Link><PageHeading eyebrow="ADMINISTRACIÓN · CUENTAS" title="Usuarios" icon="users" description="Encuentra una cuenta y gestiona su acceso, rol o plan."/>
     <form className="account-filters" onSubmit={event => { event.preventDefault(); vm.update({ q: query }) }}>
       <label>Nombre o correo<input maxLength={120} value={query} onChange={event => setQuery(event.target.value)} /></label>
       <button>Buscar</button>

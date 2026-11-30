@@ -7,6 +7,7 @@ import { useMarketDataViewModel } from '../../viewmodels/useMarketDataViewModel'
 import MarketDataControls from './MarketDataControls'
 import { sectorLabel } from '../../utils/financialPresentation'
 import './account.css'
+import PageHeading from '../shared/PageHeading'
 
 const metricNames = { market_cap: 'Capitalización', per: 'PER', roe: 'ROE', beta: 'Beta', dividend_yield: 'Rendimiento por dividendo' }
 const updateStates = { succeeded: 'Completada', running: 'En curso', failed: 'Fallida' }
@@ -19,8 +20,7 @@ export default function AdminCompaniesPage() {
   useEffect(() => setQuery(appliedQuery), [appliedQuery])
   const sectors = [...(vm.sectors.data?.sectors || [])].sort((a,b) => sectorLabel(a.value,a.label).localeCompare(sectorLabel(b.value,b.label),'es'))
   return <WorkspaceLayout><div className="account-page">
-    <Link to="/admin-panel">Volver a administración</Link><h1>Empresas y datos</h1>
-    <p>Administra el catálogo y comprueba qué datos tiene cada empresa.</p>
+    <Link to="/admin-panel">Volver a administración</Link><PageHeading eyebrow="ADMINISTRACIÓN · CATÁLOGO" title="Empresas y datos" icon="financials" description="Administra el catálogo y comprueba qué datos tiene cada empresa."/>
     <MarketDataControls market={market} sectors={sectors} usage={vm.resource.data?.market_provider} />
     {vm.sectors.error && <p role="alert">{vm.sectors.error} <button type="button" onClick={vm.sectors.reload}>Reintentar sectores disponibles</button></p>}
     <form className="account-filters" onSubmit={event => { event.preventDefault(); vm.update({ q: query }) }}>

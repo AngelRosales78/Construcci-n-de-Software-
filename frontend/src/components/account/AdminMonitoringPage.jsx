@@ -2,6 +2,7 @@ import WorkspaceLayout from '../layout/WorkspaceLayout'
 import { Link } from 'react-router-dom'
 import { useMonitoringViewModel } from '../../viewmodels/useMonitoringViewModel'
 import './account.css'
+import PageHeading from '../shared/PageHeading'
 
 const format = value => value == null ? 'No informado' : Number(value).toLocaleString('es-PE')
 const when = value => value ? new Date(value).toLocaleString('es-PE') : '—'
@@ -11,8 +12,7 @@ export default function AdminMonitoringPage() {
   const data = vm.resource.data
   return <WorkspaceLayout><section className="monitoring-page">
     <Link className="text-action" to="/admin-panel">← Panel de control</Link>
-    <p className="section-eyebrow">CONTROL DE LA PLATAFORMA</p><h1>{vm.section==='ai-limits' ? 'Consultas de IA por plan' : 'Uso y operación'}</h1>
-    <p className="section-description">Consumo observado, acceso de las cuentas y estado de los servicios.</p>
+    <PageHeading eyebrow="CONTROL DE LA PLATAFORMA" title={vm.section==='ai-limits' ? 'Consultas de IA por plan' : 'Uso y operación'} icon="settings" description="Consumo observado, acceso de las cuentas y estado de los servicios."/>
     <nav className="company-sections" aria-label="Secciones de monitoreo">
       {[['ai-limits','Límites Free / Pro'],['ai', 'Consumo de IA'], ['plans', 'Cuentas por plan'], ['budgets', 'Presupuesto general'], ['subscriptions', 'Suscripciones'], ['errors', 'Registros']].map(([key, label]) =>
         <button key={key} onClick={() => vm.choose(key)} aria-pressed={vm.section === key}>{label}</button>)}

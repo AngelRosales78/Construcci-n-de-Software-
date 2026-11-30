@@ -1,4 +1,8 @@
 const paths = {
+  users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  settings: 'M4 7h16M4 17h16M8 4v6m8 4v6',
+  arrow: 'M5 12h14m-6-6 6 6-6 6',
+  document: 'M14 2H5v20h14V7l-5-5zm0 0v6h5M8 12h8m-8 4h6',
   check: 'M5 12l4 4L19 6',
   liquidity: 'M4 6c0-2 16-2 16 0s-16 2-16 0zm0 0v12c0 3 16 3 16 0V6M4 12c0 3 16 3 16 0',
   overview: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
