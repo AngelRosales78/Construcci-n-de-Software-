@@ -122,6 +122,7 @@ def narrate(pack, answer, question, history, owner, level):
                 'La respuesta anterior no superó la revisión. Reescríbela, no la defiendas. '
                 'Usa exclusivamente los MARCADORES para cifras y fechas; ningún dígito literal fuera de ellos. '
                 'No inventes monedas. Altman-Z NO calcula una probabilidad ni acredita efectivo para pagar. '
+                'En la prueba ácida, las cuentas por cobrar son derechos de cobro, nunca efectivo inmediato. '
                 'No certifiques capacidad de pago ni ausencia de riesgo. Sin consejos de compra o venta. '
                 'Un párrafo breve para una pregunta concreta: interpretación, significado y límite. '
                 'Devuelve solo el JSON solicitado, con evidencias conocidas.'}]
@@ -220,10 +221,27 @@ def validate_narrative(result, facts, strict=False,max_paragraphs=2,max_length=6
             if (re.search(r'\b(?:recursos|efectivo|dinero)(?: [a-z]+){0,5} suficientes?\b',clause)
                     and not re.search(r'\bno (?:demuestra|garantiza|indica|significa|prueba|asegura)\b',clause)):
                 raise ValueError('unsupported_payment_assurance')
+    if any(i=='quick_ratio' or known[i].get('topic')=='quick_ratio' for i in ids):
+        validate_quick_ratio_language(text)
     numbers=lambda s:set(re.findall(r'\d+(?:[.,]\d+)*',s))
     if not numbers(text)<=numbers(evidence):
         raise ValueError('unsupported_number')
     return {'paragraphs':[p.strip() for p in paragraphs],'evidence_ids':ids}
+
+
+def validate_quick_ratio_language(text):
+    """Reject observed aggregate-cash claims, even with a later disclaimer.
+
+    These finite checks complement the reviewed evidence and prompt; they are
+    not a general semantic correctness guarantee.
+    """
+    for fragment in re.split(r'(?<=[.!?;])\s+|\b(?:pero|aunque|sin embargo|no obstante)\b',text,flags=re.I):
+        clause=normalized(fragment)
+        immediate=re.search(r'\b(?:recursos|activos|liquidez)(?: [a-z]+){0,3} (?:inmediat[oa]s?|instantane[oa]s?|inmediatamente disponibles?)\b',clause)
+        receivables=re.search(r'\bcuentas por cobrar (?:son|equivalen a|representan|se consideran|como) (?:efectivo|dinero)\b',clause)
+        denied=re.search(r'\b(?:no (?:es|son|equivale|equivalen|representa|representan|implica|significa|garantiza|garantizan|demuestra)|tampoco (?:son|equivalen|representan))\b',clause)
+        if (immediate or receivables) and not denied:
+            raise ValueError('unsupported_immediate_liquidity')
 
 
 def evidence_fallback(answer):

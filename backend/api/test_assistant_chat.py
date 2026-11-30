@@ -320,3 +320,24 @@ def test_altman_does_not_certify_available_resources_for_immediate_payments():
             'evidence_ids':['altman']},[{'id':'altman'}])
     assert validate_narrative({'paragraphs':['No demuestra que sus recursos sean suficientes para pagar.'],
         'evidence_ids':['altman']},[{'id':'altman'}])
+
+
+@pytest.mark.parametrize('text',[
+    'Dispone de recursos líquidos inmediatos por cada unidad de deuda.',
+    'Tiene recursos inmediatamente disponibles.',
+    'Las cuentas por cobrar son efectivo disponible.',
+    'Son recursos líquidos inmediatos, aunque las cuentas por cobrar no sean efectivo.',
+])
+def test_quick_ratio_cannot_turn_receivables_into_immediate_cash(text):
+    with pytest.raises(ValueError,match='unsupported_immediate_liquidity'):
+        validate_narrative({'paragraphs':[text],'evidence_ids':['quick_ratio']},[{'id':'quick_ratio'}])
+
+
+@pytest.mark.parametrize('text',[
+    'No son recursos líquidos inmediatos.',
+    'Las cuentas por cobrar no son efectivo disponible.',
+    'Las cuentas por cobrar tampoco son efectivo disponible.',
+    'Incluye efectivo, inversiones temporales y cuentas por cobrar, pero no garantiza efectivo inmediato.',
+])
+def test_quick_ratio_keeps_correct_definitions_and_explicit_limits(text):
+    assert validate_narrative({'paragraphs':[text],'evidence_ids':['quick_ratio']},[{'id':'quick_ratio'}])

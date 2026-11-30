@@ -110,6 +110,8 @@ Los accesos contextuales preparan la pregunta como borrador: abrir el asistente 
 
 La comprobación del chat y su lanzador aprobó 17 pruebas; la compilación de la web también pasó. Se comprobó una generación nueva con Qwen conectado y otra pregunta nueva desde el navegador. Abrir el chat conservó el saldo de la cuenta QA, enviar una nueva respuesta válida descontó una consulta y el comienzo de la respuesta quedó visible en una conversación de 287 píxeles de alto. Las capturas y la lectura de posición se guardaron fuera de Git, en `../output/chat-reading-fix/`. Esta comprobación valida el flujo de lectura y envío; no certifica cada matiz financiero del texto del modelo.
 
+La revisión posterior detectó una afirmación incorrecta de Qwen sobre la prueba ácida: presentaba sus recursos agregados como liquidez inmediata pese a incluir cuentas por cobrar. Se reforzaron el prompt y la validación de ese indicador para rechazar ese tipo de afirmación, incluso si va seguida de una salvedad contradictoria. Se conservan las definiciones que niegan explícitamente que los derechos de cobro sean efectivo. La prueba nueva con Qwen respondió en 2,81 segundos, sin caché, aclarando que las cuentas por cobrar no son dinero disponible al instante. Las 122 pruebas del asistente, sus límites y sus guardas pasaron. Son comprobaciones finitas: no certifican la corrección semántica de cualquier respuesta futura.
+
 - No es un chat de propósito general ni consulta noticias o precios en vivo.
 - Una interpretación académica no acredita solvencia ni permite recomendar una inversión.
 - Los cambios numéricos no demuestran sus causas; los periodos incompatibles no producen diferencias.
