@@ -19,6 +19,13 @@ Pago y para que el servidor consulte su API. Se mantienen los cobros de prueba.
 Las nuevas ordenes locales no contienen URLs publicas ni retorno automatico.
 Una orden antigua puede conservar su retorno anterior; si esa direccion ya no
 funciona, volver manualmente a FINDSCORE y verificar el estado.
+Si un checkout anterior sin payer queda bloqueado por incompatibilidad de
+usuarios, no reutilizar su sesion fatal ni borrar el historial. La funcion de
+mantenimiento replace_legacy_test_order comprueba vendedor, referencia,
+importe, estado created y ausencia de pagos; cancela primero la orden en
+Mercado Pago, confirma la cancelacion y crea un reemplazo para el mismo usuario.
+No cancela pagos acreditados, con transacciones o en proceso. Los reintentos
+recuperan la misma orden nueva mediante una clave determinista.
 
 ## Configuracion privada
 
@@ -51,7 +58,12 @@ Una segunda consulta conservo el mismo comprobante y vencimiento.
 Tambien se creo una orden nueva aceptada por Mercado Pago sin config de URLs publicas.
 No quedaron procesos cloudflared ni listeners del gateway en 58021.
 
-Pruebas: 47 de pagos en PostgreSQL temporal, 182 de frontend y build de produccion.
+Tambien se reparo la orden antigua que Diego estaba reabriendo. Se completo
+su reemplazo en su ventana de invitado: Mercado Pago mostro el pago acreditado
+y Mi suscripcion mostro Plan Pro, Activo. Las capturas quedaron en la carpeta
+privada output/mercadopago-local (user-payment-approved.png y user-pro-active.png).
+
+Pruebas: 53 de pagos en PostgreSQL temporal, 182 de frontend y build de produccion.
 Las pruebas automaticas usan respuestas controladas; la compra y la consulta
 contra Mercado Pago se comprobaron por separado con el vendedor de prueba.
 La evidencia privada sin claves esta en output/mercadopago-local/local-verification.json.

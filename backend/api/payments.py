@@ -8,6 +8,7 @@ from decimal import Decimal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from uuid import uuid5
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
@@ -69,7 +70,9 @@ def require_setup():
     if not setup_status()['ready']: raise PaymentUnavailable()
 
 def request_api(method,path,payload=None,key=None):
-    if not re.fullmatch(r'/users/me|/v1/orders(?:/ORD[A-Za-z0-9]{1,75})?',path):
+    basic_path = re.fullmatch(r'/users/me|/v1/orders(?:/ORD[A-Za-z0-9]{1,75})?',path)
+    test_cancel = method == 'POST' and re.fullmatch(r'/v1/orders/ORDTST[A-Za-z0-9]{1,70}/cancel',path)
+    if not basic_path and not test_cancel:
         raise PaymentUnavailable()
     headers={'Authorization':'Bearer '+settings.MERCADOPAGO_ACCESS_TOKEN,'Accept':'application/json'}
     if key:headers['X-Idempotency-Key']=str(key)
@@ -264,6 +267,52 @@ def reconcile(order_id, *, authenticated_refresh=False):
             locked.status='review' if paid else 'pending'
         locked.save(update_fields=['receipt','status','updated_at'])
     return locked
+
+def replace_legacy_test_order(order_id):
+    """Maintenance only: replace an unpaid checkout created before local mode.
+
+    Retain the old record and cancel it at the provider before creating another
+    order. A paid or processing order is never cancelled or marked unpaid.
+    """
+    require_setup()
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        raise PaymentConflict('Esta reparación corresponde únicamente al entorno local de prueba.')
+    verify_seller()
+    with transaction.atomic():
+        original=PaymentOrder.objects.get(pk=order_id)
+        owner=User.objects.select_for_update().get(pk=original.user_id)
+        original=PaymentOrder.objects.select_for_update().get(pk=original.pk)
+        replacement_key=uuid5(original.id,'findscore-local-replacement')
+        replacement=PaymentOrder.objects.filter(user=owner,request_id=replacement_key).first()
+        if replacement and replacement.provider_id:
+            return replacement
+        if original.receipt_id or not owner.is_active or active_pro(AccountPlan.objects.get(user=owner)):
+            raise PaymentConflict('Se conserva el pago o acceso ya asignado a esta cuenta.')
+        legacy=bool(original.checkout_payload.get('config')) or original.checkout_payload.get('payer',{}).get('email')!=TEST_CHECKOUT_EMAIL
+        if not legacy or not valid_order_id(original.provider_id):
+            raise PaymentConflict('La operación no corresponde a un checkout de prueba anterior.')
+        remote=request_api('GET','/v1/orders/'+original.provider_id)
+        status,_=verify_remote(original,remote)
+        try:
+            unpaid=(Decimal(str(remote.get('total_paid_amount') or '0'))==0 and
+                    not remote.get('transactions',{}).get('payments') and
+                    not remote.get('transactions',{}).get('chargebacks'))
+        except (TypeError,ValueError,ArithmeticError):
+            unpaid=False
+        if not unpaid or status not in ('created','canceled'):
+            raise PaymentConflict('La operación requiere verificar su resultado; no se cancela ni se duplica.')
+        if status=='created':
+            result=request_api('POST','/v1/orders/'+original.provider_id+'/cancel',{},key=uuid5(original.id,'cancel-before-local-replacement'))
+            if result.get('id')!=original.provider_id or result.get('status')!='canceled':
+                raise PaymentUnavailable('No se confirmó la cancelación de la orden anterior.')
+            confirmed=request_api('GET','/v1/orders/'+original.provider_id)
+            confirmed_status,_=verify_remote(original,confirmed)
+            if confirmed_status!='canceled' or Decimal(str(confirmed.get('total_paid_amount') or '0'))!=0:
+                raise PaymentUnavailable('No se confirmó que la orden anterior siga sin pagar.')
+        original.status='cancelled'
+        original.save(update_fields=['status','updated_at'])
+        return create_checkout(owner,replacement_key)
+
 
 def order_data(order):
     labels={'new':'Preparando pago','ready':'Listo para pagar','pending':'Pendiente de confirmación',

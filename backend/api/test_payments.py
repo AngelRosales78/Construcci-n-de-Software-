@@ -170,6 +170,65 @@ def test_local_mode_does_not_trust_a_forged_webhook(setup,settings):
     assert notify(client,settings,signature='ts=1,v1=bad').status_code==401
     assert not SubscriptionTransaction.objects.exists()
 
+def test_repair_preserves_old_order_and_replaces_only_after_remote_cancellation(setup,settings,monkeypatch):
+    client,user,provider,calls=setup
+    original=start(client)
+    old=PaymentOrder.objects.get(pk=original.data['payment']['id'])
+    # This fixture was created in callback mode and therefore has old public URLs.
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    original_api=payments.request_api
+    canceled=False
+    def fake(method,path,payload=None,key=None):
+        nonlocal canceled
+        if path.endswith('/cancel'):
+            assert method=='POST' and key and provider['order']['status']=='created'
+            calls.append((method,path,copy.deepcopy(payload),key))
+            provider['order']['status']='canceled';canceled=True
+            return copy.deepcopy(provider['order'])
+        if method=='POST':
+            assert canceled
+            provider['order']=None
+            result=original_api(method,path,payload,key)
+            result['id']='ORDTST02PAYMENT'
+            result['checkout_url']='https://www.mercadopago.com.pe/checkout/v1/redirect?order_id=ORDTST02PAYMENT'
+            provider['order']=copy.deepcopy(result)
+            return result
+        return original_api(method,path,payload,key)
+    monkeypatch.setattr(payments,'request_api',fake)
+    replacement=payments.replace_legacy_test_order(old.pk)
+    old.refresh_from_db()
+    assert old.status=='cancelled' and old.receipt_id is None
+    assert replacement.user_id==user.id and replacement.id!=old.id
+    assert 'config' not in replacement.checkout_payload
+    assert replacement.checkout_payload['payer']['email']==payments.TEST_CHECKOUT_EMAIL
+    assert PaymentOrder.objects.count()==2 and not SubscriptionTransaction.objects.exists()
+    before=len(calls)
+    assert payments.replace_legacy_test_order(old.pk).pk==replacement.pk
+    assert not any(c[0]=='POST' for c in calls[before:])
+
+@pytest.mark.parametrize('state',['paid','processing','has_payment','different_owner'])
+def test_repair_never_cancels_paid_processing_or_mismatched_orders(setup,settings,state):
+    client,user,provider,calls=setup
+    start(client)
+    old=PaymentOrder.objects.get()
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    if state=='paid':approved(provider)
+    elif state=='processing':provider['order']['status']='processing'
+    elif state=='has_payment':provider['order']['transactions']={'payments':[{'status':'pending'}]}
+    else:provider['order']['user_id']='999'
+    before=len(calls)
+    with pytest.raises((payments.PaymentConflict,payments.PaymentUnavailable)):
+        payments.replace_legacy_test_order(old.pk)
+    assert not any(c[0]=='POST' for c in calls[before:])
+    old.refresh_from_db()
+    assert old.status=='ready' and PaymentOrder.objects.count()==1
+
+def test_repair_is_disabled_for_nonlocal_mode(setup):
+    client,user,provider,calls=setup
+    start(client);before=len(calls)
+    with pytest.raises(payments.PaymentConflict):payments.replace_legacy_test_order(PaymentOrder.objects.get().pk)
+    assert len(calls)==before
+
 @pytest.mark.parametrize('payload',[{'outcome':'approved'},{'amount':'0.01'},{'currency':'USD'},{'status':'approved'},{'return_url':'https://evil.example'}])
 def test_browser_cannot_choose_result_amount_or_return_url(setup,payload):
     client,user,provider,calls=setup
