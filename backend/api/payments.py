@@ -49,14 +49,18 @@ def setup_status():
         'tarifa del plan en PEN':tariff_valid,
         'vendedor de prueba': bool(re.fullmatch(r'[0-9]{1,40}',settings.MERCADOPAGO_TEST_SELLER_ID)),
         'credencial del vendedor': bool(settings.MERCADOPAGO_ACCESS_TOKEN),
-        'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
         'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'test_payer_[0-9]{1,10}@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
-        'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
-        'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
-            urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
     }
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        checks.update({
+            'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
+            'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
+            'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
+                urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
+        })
     missing=[key for key,valid in checks.items() if not valid]
-    return {'provider':'mercadopago_test','test_mode':True,'ready':not missing and settings.PAYMENT_PROVIDER=='mercadopago_test',
+    return {'provider':'mercadopago_test','test_mode':True,'local_checkout':settings.MERCADOPAGO_LOCAL_CHECKOUT,
+            'ready':not missing and settings.PAYMENT_PROVIDER=='mercadopago_test',
             'message':'Pago de prueba listo para conectar con Mercado Pago.' if not missing else
             'La conexión con Mercado Pago está pendiente de configuración. No se realizará ningún cobro.',
             'missing':missing}
@@ -123,7 +127,8 @@ def verify_callback_connection():
     raise PaymentUnavailable('La conexión temporal de pagos no está disponible. Restablécela antes de iniciar otra compra de prueba.')
 
 def create_checkout(user,request_id):
-    verify_callback_connection()
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        verify_callback_connection()
     seller=verify_seller()  # Never POST before proving the seller is a test account.
     with transaction.atomic():
         owner=User.objects.select_for_update().get(pk=user.pk)
@@ -141,15 +146,16 @@ def create_checkout(user,request_id):
                 raise PaymentUnavailable('La tarifa del plan no es válida para este pago de prueba.')
             order=PaymentOrder.objects.create(user=owner,request_id=request_id,seller_id=seller,amount=amount,
                 currency='PEN',duration_days=settings.SIMULATED_PRO_DAYS)
-            back=settings.MERCADOPAGO_RETURN_URL+'?'+urlencode({'checkout':str(order.id)})
             order.checkout_payload={
                 'type':'online','processing_mode':'manual','capture_mode':'automatic_async',
                 'external_reference':str(order.id),'total_amount':str(order.amount),
                 'expiration_time':'P1D',
                 'payer': {'email': settings.MERCADOPAGO_TEST_BUYER_EMAIL or TEST_CHECKOUT_EMAIL},
                 'items':[{'title':'Acceso Pro por '+str(order.duration_days)+' días','quantity':1,'unit_price':str(order.amount)}],
-                'config':{'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}},
             }
+            if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+                back=settings.MERCADOPAGO_RETURN_URL+'?'+urlencode({'checkout':str(order.id)})
+                order.checkout_payload['config']={'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}}
             order.save(update_fields=['checkout_payload'])
     result=request_api('POST','/v1/orders',order.checkout_payload,key=order.id)
     identifier=result.get('id')
@@ -196,7 +202,7 @@ def verify_remote(order,data):
     except (KeyError,TypeError,ValueError,ArithmeticError):
         raise PaymentUnavailable('La confirmación recibida no corresponde a esta operación de prueba.') from None
 
-def reconcile(order_id):
+def reconcile(order_id, *, authenticated_refresh=False):
     require_setup()
     order=PaymentOrder.objects.get(pk=order_id)
     if not order.provider_id:return order
@@ -225,7 +231,13 @@ def reconcile(order_id):
                 if account and account.source_transaction_id==locked.receipt_id:
                     account.active=False;account.auto_renew=False
                     account.save(update_fields=['active','auto_renew'])
-        elif paid and locked.notification_verified_at and user and user.is_active:
+        elif (paid and user and user.is_active and
+              (locked.notification_verified_at or
+               (settings.MERCADOPAGO_LOCAL_CHECKOUT and authenticated_refresh))):
+            # Local mode has no public callback. Only the authenticated owner's
+            # refresh may fulfill an order after the fresh provider GET above
+            # validates seller, test ID, reference, currency and full payment.
+            # Never set notification_verified_at without a signed notification.
             if not locked.receipt_id:
                 account,_=AccountPlan.objects.select_for_update().get_or_create(user=user)
                 if active_pro(account):

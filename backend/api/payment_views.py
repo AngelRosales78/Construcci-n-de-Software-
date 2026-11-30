@@ -41,7 +41,7 @@ class PaymentStatusView(PrivateSubscriptionView):
     def post(self,request,order_id):
         if request.data:raise serializers.ValidationError('El resultado se consulta directamente con Mercado Pago.')
         order=get_object_or_404(PaymentOrder,user=request.user,pk=order_id)
-        order=reconcile(order.pk)
+        order=reconcile(order.pk, authenticated_refresh=True)
         return Response({'payment':order_data(order),'subscription':subscription(request.user)})
 
 class MercadoPagoWebhookView(APIView):

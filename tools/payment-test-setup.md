@@ -1,72 +1,57 @@
-# Pagos de prueba desde una laptop
+# Pagos de prueba con FINDSCORE local
 
-Estado: gateway probado y tunel temporal autorizado por Diego. Se verificaron
-desde internet 404 en rutas privadas y 401 en un webhook sin firma.
-La URL actual y los procesos pertenecen al entorno privado de la laptop;
-no fijar la direccion temporal en el repositorio.
+La aplicacion y su servidor siguen en la laptop. No requieren hosting, tuneles,
+dominio publico ni webhooks entrantes. Se necesita internet para abrir Mercado
+Pago y para que el servidor consulte su API. Se mantienen los cobros de prueba.
 
-Antes de iniciar el tunel, confirmar con Diego que autoriza el acceso temporal
-mediante Cloudflare exclusivamente a las dos rutas siguientes. El trafico de
-esas rutas pasa por Cloudflare. No publicar Django ni Vite directamente.
+## Recorrido
 
-- POST /api/v1/payments/mercadopago/webhook/
-- GET /api/v1/payments/mercadopago/return/
+1. En Mi suscripcion, elegir Pro: PEN 9.90 por 30 dias.
+2. Preparar la orden. El servidor verifica que el vendedor sea de prueba de Peru.
+3. Abrir el enlace de Mercado Pago en otra pestana. Para probar, usar incognito,
+   la tarjeta ficticia oficial y APRO como titular. El correo ficticio se prellena.
+4. Terminar el checkout y volver a la pestana de FINDSCORE.
+5. Al recuperar el foco, se consulta el pago (con un intervalo minimo de 10 s).
+   El boton Verificar estado del pago permite consultar tambien manualmente.
+6. Pro se activa solo cuando el servidor confirma la orden y el pago completo
+   directamente con la API de Mercado Pago. Se registra un unico comprobante.
 
-El gateway escucha solo en 127.0.0.1:58021. Rechaza otras rutas y no reenvia
-cookies, tokens de sesion, Authorization ni cabeceras de proxy. El webhook
-mantiene la firma y la comprobacion de la orden en el backend. El retorno
-redirige unicamente a la web local y no activa Pro. No hay registros de consultas.
+Las nuevas ordenes locales no contienen URLs publicas ni retorno automatico.
+Una orden antigua puede conservar su retorno anterior; si esa direccion ya no
+funciona, volver manualmente a FINDSCORE y verificar el estado.
 
-Descargar cloudflared de la distribucion oficial de Cloudflare fuera de Git.
-Tras la autorizacion, ejecutar Start-Payment-Test-Tunnel.ps1 con la ruta del
-ejecutable. La direccion trycloudflare cambia al reiniciar; actualizar tambien
-la configuracion privada y Mercado Pago. El acceso termina al parar el tunel.
+## Configuracion privada
 
-En FINDSCORE de Mercado Pago Developers, entorno Prueba, Webhooks: ingresar
-la URL HTTPS resultante mas /api/v1/payments/mercadopago/webhook/ y seleccionar
-Order (Mercado Pago), coherente con la API de Orders. No activar Produccion.
-Guardar puede generar la firma secreta; confirmar ese paso con el usuario
-si corresponde a la creacion de una credencial persistente.
+Usar Configure-MercadoPago-Test.ps1 -LocalCheckout. Se necesitan el Access Token
+y el ID del vendedor de prueba; la firma de webhooks es opcional en modo local.
+Las credenciales se guardan cifradas con Windows fuera de Git. Load-MercadoPago-Test.ps1
+carga MERCADOPAGO_LOCAL_CHECKOUT=True desde el archivo privado y deja vacias
+las URLs de callback. Reiniciar solo la API con Restart-Platform-Api.ps1.
 
-Se guardaron webhook y evento Order en Prueba con la confirmacion de Diego.
-Access Token y firma se guardaron cifrados con Windows fuera de Git. Se verifico
-el vendedor de Peru con la etiqueta test_user y se reinicio solo la API.
-La API local anuncio ready=true y creo una orden ORDTST por PEN 9.90.
-Se creo una cuenta Free local separada, sin correo personal ni cambios en
-las cuentas existentes. Se completo el checkout con Mastercard ficticia 0604,
-titular APRO y test_payer_123456789@testuser.com. Mercado Pago devolvio
-processed/accredited y total_paid_amount=9.90. Falta recibir el webhook firmado,
-activar Pro y verificar el comprobante: el tunel expiro y la red no permite
-restablecer la conexion con Cloudflare por el puerto 7844 (TCP ni UDP).
-No marcar esta prueba de extremo a extremo como completa hasta verificar Pro.
-El estado local quedo review y Free: no se fabrico una notificacion ni se
-activo Pro manualmente. Se detuvieron los reintentos fallidos de Cloudflare.
-localhost.run se propuso como alternativa, pero su puerto SSH tampoco
-respondio en la comprobacion; no se abrio un tunel con ese proveedor.
-Para terminar se necesita un callback publico accesible (por ejemplo un
-backend desplegado o un proveedor de tunel accesible desde esta red). Cambiar
-el proveedor que transporta notificaciones requiere la autorizacion de Diego.
+En otros entornos, MERCADOPAGO_LOCAL_CHECKOUT=False conserva el flujo con
+webhook firmado y retorno HTTPS. No activar un tunel para la demostracion local.
 
-Las nuevas ordenes incluyen el correo ficticio que funciono; ya no es necesario
-inventar uno durante el checkout. El configurador no pide crear una cuenta
-compradora. Un correo personalizado debe respetar test_payer_[0-9]{1,10}@testuser.com.
-Los correos reales y los ejemplos no compatibles se rechazan.
-Antes de crear una orden, el servidor comprueba el retorno HTTPS y su destino
-local fijo, sin seguirlo ni enviar credenciales. Si el tunel cayo, rechaza la
-creacion con un mensaje claro. Una orden created permanece Listo para pagar.
+## Verificaciones de seguridad
 
-Validacion: 36 pruebas de pagos pasaron con PostgreSQL y caches temporales
-separados de la aplicacion; 5 pruebas del gateway pasaron sin trafico externo.
-Las pruebas automatizadas no crean pagos externos. La comprobacion manual
-posterior si creo una orden de prueba y confirmo el pago ficticio en Mercado Pago.
+- La consulta directa exige sesion y que la orden pertenezca al usuario.
+- No se aceptan resultados, precios o monedas elegidos desde el navegador.
+- Se validan vendedor de prueba, identificador ORDTST, referencia, PEN, importe
+  total, total pagado y estado acreditado de todos los pagos.
+- Un webhook sin firma valida nunca activa Pro, tampoco en modo local.
+- Una consulta del servidor no inventa una fecha de notificacion firmada.
+- Consultas repetidas y una notificacion tardia no duplican recibos ni vigencia.
+- Errores de red, pagos pendientes, importes incompletos y ordenes ajenas no activan Pro.
 
-Payment-SecretBridge.ps1 permite transferir las dos claves desde una lectura UI
-autorizada cifrandolas con RSA-OAEP-SHA256 antes de escribir archivos. La clave
-privada se protege con Windows; la configuracion final usa SecureString y
-Export-Clixml. No imprimir claves ni guardarlas en el repositorio. Cuando el
-contexto de ejecucion y el usuario de Windows difieren, usar el puente -host
-para que la configuracion pueda cargarse al reiniciar desde Windows.
+## Evidencia
 
-Pruebas locales: python -B tools/test_payment_callback_gateway.py
-Cubren aislamiento de rutas, limites, retorno fijo, cabeceras y errores del servidor.
-No crean ordenes ni contactan Mercado Pago.
+Mercado Pago confirmo la compra ficticia como processed/accredited por PEN 9.90.
+El usuario de recorrido paso de Free a Pro mediante la consulta autenticada,
+sin webhook: 30 dias, 50 consultas diarias, un comprobante, sin renovacion automatica.
+Una segunda consulta conservo el mismo comprobante y vencimiento.
+Tambien se creo una orden nueva aceptada por Mercado Pago sin config de URLs publicas.
+No quedaron procesos cloudflared ni listeners del gateway en 58021.
+
+Pruebas: 47 de pagos en PostgreSQL temporal, 182 de frontend y build de produccion.
+Las pruebas automaticas usan respuestas controladas; la compra y la consulta
+contra Mercado Pago se comprobaron por separado con el vendedor de prueba.
+La evidencia privada sin claves esta en output/mercadopago-local/local-verification.json.

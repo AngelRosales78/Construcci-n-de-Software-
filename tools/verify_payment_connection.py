@@ -6,6 +6,7 @@ Credentials and the current order stay in the private runtime, outside Git.
 import argparse
 import json
 import os
+import re
 import secrets
 import sys
 from pathlib import Path
@@ -43,12 +44,15 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--create-checkout', action='store_true')
     parser.add_argument('--refresh-order', action='store_true')
+    parser.add_argument('--scenario', default='')
     args = parser.parse_args()
+    assert re.fullmatch(r'[a-z0-9_-]{0,24}',args.scenario), 'Nombre de escenario no valido'
+    suffix='-'+args.scenario if args.scenario else ''
     assert setup_status()['ready'], 'Configuracion de prueba incompleta'
     verify_seller()
     report = {'test_mode': True, 'seller_verified': True}
     if args.create_checkout or args.refresh_order:
-        credentials_file = RUNTIME / 'payment-review-account.json'
+        credentials_file = RUNTIME / ('payment-review-account'+suffix+'.json')
         if credentials_file.exists():
             credentials = json.loads(credentials_file.read_text(encoding='utf-8'))
         else:
@@ -63,7 +67,7 @@ if __name__ == '__main__':
         plans = call('plans/', access=access)
         assert plans['payment']['ready'] and plans['payment']['test_mode']
         subscription = call('user/subscription/', access=access)
-        state_file = RUNTIME / 'payment-review-order.json'
+        state_file = RUNTIME / ('payment-review-order'+suffix+'.json')
         if state_file.exists():
             state = json.loads(state_file.read_text(encoding='utf-8'))
         else:

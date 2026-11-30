@@ -21,6 +21,7 @@ HOOK='/api/v1/payments/mercadopago/webhook/'
 @pytest.fixture
 def setup(settings,monkeypatch):
     settings.PAYMENT_PROVIDER='mercadopago_test'
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=False
     settings.MERCADOPAGO_ACCESS_TOKEN='APP_USR-not-a-real-token'
     settings.MERCADOPAGO_WEBHOOK_SECRET='unit-test-signing-secret-only'
     settings.MERCADOPAGO_TEST_SELLER_ID='123456'
@@ -88,6 +89,86 @@ def test_order_keeps_free_until_provider_and_signed_notification(setup,settings,
     account.refresh_from_db()
     assert account.expires_at==end and SubscriptionTransaction.objects.count()==1
     assert (end-timezone.now()).days in (29,30)
+
+def test_local_checkout_needs_no_public_callback_or_webhook_secret(setup,settings,monkeypatch):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    settings.MERCADOPAGO_RETURN_URL=''
+    settings.MERCADOPAGO_WEBHOOK_URL=''
+    settings.MERCADOPAGO_WEBHOOK_SECRET=''
+    callback=Mock(side_effect=AssertionError('No se abre un tunel'))
+    monkeypatch.setattr(payments,'verify_callback_connection',callback)
+    plans=client.get('/api/v1/plans/').data['payment']
+    assert plans['ready'] and plans['local_checkout']
+    response=start(client)
+    assert response.status_code==201
+    payload=next(call[2] for call in calls if call[0]=='POST')
+    assert 'config' not in payload
+    assert payload['payer']['email']=='test_payer_123456789@testuser.com'
+    callback.assert_not_called()
+
+def test_local_owner_refresh_verifies_provider_then_activates_once_without_webhook(setup,settings,django_capture_on_commit_callbacks):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    response=start(client)
+    path=ROOT+'payment-orders/'+response.data['payment']['id']+'/'
+    assert client.post(path,{},format='json').data['subscription']['effective_plan']=='free'
+    approved(provider)
+    # Browser claims and a normal page read never grant access.
+    assert client.get(path+'?status=approved').data['subscription']['effective_plan']=='free'
+    before=len(calls)
+    with django_capture_on_commit_callbacks(execute=True):
+        result=client.post(path,{},format='json')
+    assert result.data['subscription']['effective_plan']=='pro'
+    assert result.data['payment']['status']=='approved'
+    assert [(c[0],c[1]) for c in calls[before:]]==[('GET','/users/me'),('GET','/v1/orders/ORDTST01PAYMENT')]
+    order=PaymentOrder.objects.get()
+    assert order.notification_verified_at is None
+    end=AccountPlan.objects.get(user=user).expires_at
+    client.post(path,{},format='json')
+    notify(client,settings)
+    assert SubscriptionTransaction.objects.count()==1
+    account=AccountPlan.objects.get(user=user)
+    assert account.expires_at==end and not account.auto_renew
+    assert (end-timezone.now()).days in (29,30)
+
+@pytest.mark.parametrize('field,value',[('total_amount','0.01'),('currency','USD'),('external_reference','other'),('user_id','99'),('country_code','ARG'),('live_mode',True)])
+def test_local_refresh_never_grants_pro_for_mismatched_provider_data(setup,settings,field,value):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    response=start(client);approved(provider)
+    provider['order'][field]=value
+    path=ROOT+'payment-orders/'+response.data['payment']['id']+'/'
+    assert client.post(path,{},format='json').status_code==503
+    assert not SubscriptionTransaction.objects.exists()
+    assert AccountPlan.objects.get(user=user).plan=='free'
+
+def test_local_refresh_cannot_be_used_by_another_account_or_anonymous_client(setup,settings):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    response=start(client);approved(provider);before=len(calls)
+    path=ROOT+'payment-orders/'+response.data['payment']['id']+'/'
+    client.force_authenticate(User.objects.create_user(username='not-the-owner'))
+    assert client.post(path,{},format='json').status_code==404
+    assert APIClient().post(path,{},format='json').status_code==401
+    assert len(calls)==before and not SubscriptionTransaction.objects.exists()
+
+def test_local_refresh_rejects_claimed_approval_and_incomplete_payment(setup,settings):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    response=start(client);approved(provider)
+    path=ROOT+'payment-orders/'+response.data['payment']['id']+'/'
+    assert client.post(path,{'status':'approved'},format='json').status_code==400
+    provider['order']['transactions']['payments'][0]['paid_amount']='0.01'
+    assert client.post(path,{},format='json').status_code==503
+    assert not SubscriptionTransaction.objects.exists()
+
+def test_local_mode_does_not_trust_a_forged_webhook(setup,settings):
+    client,user,provider,calls=setup
+    settings.MERCADOPAGO_LOCAL_CHECKOUT=True
+    start(client);approved(provider)
+    assert notify(client,settings,signature='ts=1,v1=bad').status_code==401
+    assert not SubscriptionTransaction.objects.exists()
 
 @pytest.mark.parametrize('payload',[{'outcome':'approved'},{'amount':'0.01'},{'currency':'USD'},{'status':'approved'},{'return_url':'https://evil.example'}])
 def test_browser_cannot_choose_result_amount_or_return_url(setup,payload):
