@@ -16,6 +16,8 @@ export function useSubscriptionViewModel() {
   const loadSequence = useRef(0)
   const pending = useRef(null)
   const working = useRef(false)
+  const paymentOnFocus = useRef(null)
+  const lastFocusCheck = useRef(-Infinity)
   const external = data?.plans?.payment_provider === 'mercadopago_test'
   const currentPayment = data?.payment_orders?.[0] || null
 
@@ -43,8 +45,17 @@ export function useSubscriptionViewModel() {
       setCheckoutOpen(false); setCancelOpen(false)
       refresh()
     })
-    window.addEventListener('focus', refresh)
-    return () => { generation.current++; unsubscribe(); window.removeEventListener('focus', refresh) }
+    const onFocus=()=>{
+      const payment=paymentOnFocus.current
+      if(payment?.local && ['ready','pending','review'].includes(payment.status)) {
+        if(!working.current && Date.now()-lastFocusCheck.current>=10000) {
+          lastFocusCheck.current=Date.now()
+          payment.check()
+        }
+      } else refresh()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => { generation.current++; unsubscribe(); window.removeEventListener('focus', onFocus) }
   }, [refresh])
 
   useEffect(() => {
@@ -110,6 +121,7 @@ export function useSubscriptionViewModel() {
       if(id===generation.current)setError(failure.response?.data?.detail || 'No se pudo verificar el pago. Tu acceso no cambia hasta confirmar el resultado.')
     } finally {working.current=false;setBusy(false)}
   }
+  paymentOnFocus.current={local:!!data?.plans?.payment?.local_checkout,status:currentPayment?.status,check:checkPayment}
   return { data, pro, loading, busy, error, notice, receipt, setReceipt,
     external, currentPayment, checkPayment,
     checkoutOpen, setCheckoutOpen, cancelOpen, setCancelOpen, retryOutcome, refresh,

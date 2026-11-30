@@ -37,7 +37,7 @@ export default function SubscriptionPage() {
     {vm.checkoutOpen && <section className="checkout-review" aria-label="Activar acceso Pro"><h2 ref={checkoutHeading} tabIndex={-1}>Revisa tu acceso Pro</h2>
       <ol className="checkout-steps" aria-label="Pasos de activación"><li aria-current="step"><span>1</span>Revisar plan</li><li><span>2</span>{vm.external ? 'Mercado Pago' : 'Confirmar'}</li><li><span>3</span>Acceso Pro</li></ol>
       <div className="checkout-summary"><div><h3>FINDSCORE Pro</h3><p>{plans.duration_days} días de acceso{plans.ai_limits ? ` · ${plans.ai_limits.pro} consultas de IA al día` : ''}</p><p>Comparador e informes de dos empresas incluidos.</p></div><div className="checkout-total"><span>Total</span><strong>{planPrice(plans.amount,plans.currency)}</strong></div></div>
-      <p>{vm.external ? 'Continúa en Mercado Pago con una cuenta y medios de pago de prueba. El acceso se activa después de verificar la aprobación.' : `Pro durante ${plans.duration_days} días. La activación de esta versión no realiza un cargo monetario.`}</p>
+      <p>{vm.external ? plans.payment?.local_checkout ? 'El pago se abre en otra pestaña. Al terminar, vuelve aquí: FINDSCORE consultará la confirmación directamente con Mercado Pago.' : 'Continúa en Mercado Pago con los medios de pago de prueba. El acceso se activa después de verificar la aprobación.' : `Pro durante ${plans.duration_days} días. La activación de esta versión no realiza un cargo monetario.`}</p>
       {vm.external && !plans.payment?.ready && <p className="payment-availability" role="status">El pago de prueba aún no está disponible. Puedes revisar el plan; tu acceso actual se conserva.</p>}
       {vm.retryOutcome ? <button disabled={vm.busy || vm.loading} onClick={() => vm.checkout(vm.retryOutcome)}>Reintentar la misma operación</button> : <>
         <button className="primary-action" disabled={vm.busy || vm.loading || (vm.external && !plans.payment?.ready)} onClick={() => vm.checkout(vm.external ? 'mercadopago' : 'approved')}>{vm.busy ? 'Preparando…' : vm.external ? 'Continuar al pago' : 'Confirmar activación'}</button>
@@ -50,7 +50,7 @@ export default function SubscriptionPage() {
       {vm.currentPayment.checkout_url && <a className="primary-action" href={vm.currentPayment.checkout_url} target="_blank" rel="noopener noreferrer">Continuar en Mercado Pago ↗</a>}
       {vm.currentPayment.status === 'new' && <button disabled={vm.busy} onClick={() => vm.checkout('mercadopago')}>Reintentar preparación</button>}
       <button disabled={vm.busy || vm.loading} onClick={vm.checkPayment}>{vm.busy ? 'Verificando…' : 'Verificar estado del pago'}</button>
-      <p>Volver a esta página no confirma el pago. El acceso se activa al verificar la operación y recibir la notificación de Mercado Pago.</p>
+      <p>{plans?.payment?.local_checkout ? 'Después de pagar, vuelve a esta pestaña. Si Pro aún no aparece, pulsa «Verificar estado del pago». Solo se activa cuando nuestro servidor confirma el pago con Mercado Pago.' : 'Volver a esta página no confirma el pago. El acceso se activa al verificar la operación y recibir la notificación de Mercado Pago.'}</p>
     </section>}
     {vm.cancelOpen && <section className="sprint3-panel" aria-label="Confirmar cancelación"><h2>¿Cancelar la renovación?</h2>
       <p>{state.expires_at ? `Conservarás Pro hasta ${date(state.expires_at)}.`

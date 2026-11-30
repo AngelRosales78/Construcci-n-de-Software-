@@ -8,11 +8,16 @@ from decimal import Decimal
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit, urlencode
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from uuid import uuid5
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from rest_framework.exceptions import APIException
 from .models import PaymentOrder, AccountPlan, User, SubscriptionTransaction
+
+# This fictional address completed the hosted test checkout successfully.
+# Never use a person's email as the default in the test environment.
+TEST_CHECKOUT_EMAIL = 'test_payer_123456789@testuser.com'
 
 class PaymentUnavailable(APIException):
     status_code = 503
@@ -45,14 +50,18 @@ def setup_status():
         'tarifa del plan en PEN':tariff_valid,
         'vendedor de prueba': bool(re.fullmatch(r'[0-9]{1,40}',settings.MERCADOPAGO_TEST_SELLER_ID)),
         'credencial del vendedor': bool(settings.MERCADOPAGO_ACCESS_TOKEN),
-        'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
-        'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'[^@\s]+@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
-        'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
-        'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
-            urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
+        'correo ficticio opcional': not settings.MERCADOPAGO_TEST_BUYER_EMAIL or bool(re.fullmatch(r'test_payer_[0-9]{1,10}@testuser\.com',settings.MERCADOPAGO_TEST_BUYER_EMAIL)),
     }
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        checks.update({
+            'firma de notificaciones': len(settings.MERCADOPAGO_WEBHOOK_SECRET)>=16,
+            'retorno HTTPS': public_https(settings.MERCADOPAGO_RETURN_URL),
+            'notificaciones HTTPS': public_https(settings.MERCADOPAGO_WEBHOOK_URL) and
+                urlsplit(settings.MERCADOPAGO_WEBHOOK_URL).path.endswith('/api/v1/payments/mercadopago/webhook/'),
+        })
     missing=[key for key,valid in checks.items() if not valid]
-    return {'provider':'mercadopago_test','test_mode':True,'ready':not missing and settings.PAYMENT_PROVIDER=='mercadopago_test',
+    return {'provider':'mercadopago_test','test_mode':True,'local_checkout':settings.MERCADOPAGO_LOCAL_CHECKOUT,
+            'ready':not missing and settings.PAYMENT_PROVIDER=='mercadopago_test',
             'message':'Pago de prueba listo para conectar con Mercado Pago.' if not missing else
             'La conexión con Mercado Pago está pendiente de configuración. No se realizará ningún cobro.',
             'missing':missing}
@@ -61,7 +70,9 @@ def require_setup():
     if not setup_status()['ready']: raise PaymentUnavailable()
 
 def request_api(method,path,payload=None,key=None):
-    if not re.fullmatch(r'/users/me|/v1/orders(?:/ORD[A-Za-z0-9]{1,75})?',path):
+    basic_path = re.fullmatch(r'/users/me|/v1/orders(?:/ORD[A-Za-z0-9]{1,75})?',path)
+    test_cancel = method == 'POST' and re.fullmatch(r'/v1/orders/ORDTST[A-Za-z0-9]{1,70}/cancel',path)
+    if not basic_path and not test_cancel:
         raise PaymentUnavailable()
     headers={'Authorization':'Bearer '+settings.MERCADOPAGO_ACCESS_TOKEN,'Accept':'application/json'}
     if key:headers['X-Idempotency-Key']=str(key)
@@ -100,7 +111,27 @@ def checkout_link(value,order_id):
 def active_pro(account):
     return account.plan=='pro' and account.active and (account.expires_at is None or account.expires_at>timezone.now())
 
+def verify_callback_connection():
+    """Do not start another checkout with an expired temporary return address."""
+    require_setup()
+    expected = settings.FRONTEND_URL.rstrip('/') + '/profile/subscription'
+    request = Request(settings.MERCADOPAGO_RETURN_URL, method='GET')
+    try:
+        response = build_opener(NoRedirect()).open(request, timeout=4)
+        response.close()
+    except HTTPError as error:
+        # A healthy gateway returns a fixed redirect, without following it.
+        healthy = error.code == 302 and error.headers.get('Location') == expected
+        error.close()
+        if healthy:
+            return
+    except (URLError, OSError, ValueError):
+        pass
+    raise PaymentUnavailable('La conexión temporal de pagos no está disponible. Restablécela antes de iniciar otra compra de prueba.')
+
 def create_checkout(user,request_id):
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        verify_callback_connection()
     seller=verify_seller()  # Never POST before proving the seller is a test account.
     with transaction.atomic():
         owner=User.objects.select_for_update().get(pk=user.pk)
@@ -118,18 +149,16 @@ def create_checkout(user,request_id):
                 raise PaymentUnavailable('La tarifa del plan no es válida para este pago de prueba.')
             order=PaymentOrder.objects.create(user=owner,request_id=request_id,seller_id=seller,amount=amount,
                 currency='PEN',duration_days=settings.SIMULATED_PRO_DAYS)
-            back=settings.MERCADOPAGO_RETURN_URL+'?'+urlencode({'checkout':str(order.id)})
             order.checkout_payload={
                 'type':'online','processing_mode':'manual','capture_mode':'automatic_async',
                 'external_reference':str(order.id),'total_amount':str(order.amount),
                 'expiration_time':'P1D',
+                'payer': {'email': settings.MERCADOPAGO_TEST_BUYER_EMAIL or TEST_CHECKOUT_EMAIL},
                 'items':[{'title':'Acceso Pro por '+str(order.duration_days)+' días','quantity':1,'unit_price':str(order.amount)}],
-                'config':{'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}},
             }
-            # Orders accepts guest checkout without a pre-created test buyer.
-            # Only include an optional, explicitly configured fictional email.
-            if settings.MERCADOPAGO_TEST_BUYER_EMAIL:
-                order.checkout_payload['payer']={'email':settings.MERCADOPAGO_TEST_BUYER_EMAIL}
+            if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+                back=settings.MERCADOPAGO_RETURN_URL+'?'+urlencode({'checkout':str(order.id)})
+                order.checkout_payload['config']={'online':{'success_url':back,'failure_url':back,'pending_url':back,'auto_return':'all'}}
             order.save(update_fields=['checkout_payload'])
     result=request_api('POST','/v1/orders',order.checkout_payload,key=order.id)
     identifier=result.get('id')
@@ -176,7 +205,7 @@ def verify_remote(order,data):
     except (KeyError,TypeError,ValueError,ArithmeticError):
         raise PaymentUnavailable('La confirmación recibida no corresponde a esta operación de prueba.') from None
 
-def reconcile(order_id):
+def reconcile(order_id, *, authenticated_refresh=False):
     require_setup()
     order=PaymentOrder.objects.get(pk=order_id)
     if not order.provider_id:return order
@@ -205,7 +234,13 @@ def reconcile(order_id):
                 if account and account.source_transaction_id==locked.receipt_id:
                     account.active=False;account.auto_renew=False
                     account.save(update_fields=['active','auto_renew'])
-        elif paid and locked.notification_verified_at and user and user.is_active:
+        elif (paid and user and user.is_active and
+              (locked.notification_verified_at or
+               (settings.MERCADOPAGO_LOCAL_CHECKOUT and authenticated_refresh))):
+            # Local mode has no public callback. Only the authenticated owner's
+            # refresh may fulfill an order after the fresh provider GET above
+            # validates seller, test ID, reference, currency and full payment.
+            # Never set notification_verified_at without a signed notification.
             if not locked.receipt_id:
                 account,_=AccountPlan.objects.select_for_update().get_or_create(user=user)
                 if active_pro(account):
@@ -226,10 +261,58 @@ def reconcile(order_id):
             pass
         elif status in ('failed','canceled'):
             locked.status='declined' if status=='failed' else 'cancelled'
+        elif status == 'created':
+            locked.status='ready'
         else:
             locked.status='review' if paid else 'pending'
         locked.save(update_fields=['receipt','status','updated_at'])
     return locked
+
+def replace_legacy_test_order(order_id):
+    """Maintenance only: replace an unpaid checkout created before local mode.
+
+    Retain the old record and cancel it at the provider before creating another
+    order. A paid or processing order is never cancelled or marked unpaid.
+    """
+    require_setup()
+    if not settings.MERCADOPAGO_LOCAL_CHECKOUT:
+        raise PaymentConflict('Esta reparación corresponde únicamente al entorno local de prueba.')
+    verify_seller()
+    with transaction.atomic():
+        original=PaymentOrder.objects.get(pk=order_id)
+        owner=User.objects.select_for_update().get(pk=original.user_id)
+        original=PaymentOrder.objects.select_for_update().get(pk=original.pk)
+        replacement_key=uuid5(original.id,'findscore-local-replacement')
+        replacement=PaymentOrder.objects.filter(user=owner,request_id=replacement_key).first()
+        if replacement and replacement.provider_id:
+            return replacement
+        if original.receipt_id or not owner.is_active or active_pro(AccountPlan.objects.get(user=owner)):
+            raise PaymentConflict('Se conserva el pago o acceso ya asignado a esta cuenta.')
+        legacy=bool(original.checkout_payload.get('config')) or original.checkout_payload.get('payer',{}).get('email')!=TEST_CHECKOUT_EMAIL
+        if not legacy or not valid_order_id(original.provider_id):
+            raise PaymentConflict('La operación no corresponde a un checkout de prueba anterior.')
+        remote=request_api('GET','/v1/orders/'+original.provider_id)
+        status,_=verify_remote(original,remote)
+        try:
+            unpaid=(Decimal(str(remote.get('total_paid_amount') or '0'))==0 and
+                    not remote.get('transactions',{}).get('payments') and
+                    not remote.get('transactions',{}).get('chargebacks'))
+        except (TypeError,ValueError,ArithmeticError):
+            unpaid=False
+        if not unpaid or status not in ('created','canceled'):
+            raise PaymentConflict('La operación requiere verificar su resultado; no se cancela ni se duplica.')
+        if status=='created':
+            result=request_api('POST','/v1/orders/'+original.provider_id+'/cancel',{},key=uuid5(original.id,'cancel-before-local-replacement'))
+            if result.get('id')!=original.provider_id or result.get('status')!='canceled':
+                raise PaymentUnavailable('No se confirmó la cancelación de la orden anterior.')
+            confirmed=request_api('GET','/v1/orders/'+original.provider_id)
+            confirmed_status,_=verify_remote(original,confirmed)
+            if confirmed_status!='canceled' or Decimal(str(confirmed.get('total_paid_amount') or '0'))!=0:
+                raise PaymentUnavailable('No se confirmó que la orden anterior siga sin pagar.')
+        original.status='cancelled'
+        original.save(update_fields=['status','updated_at'])
+        return create_checkout(owner,replacement_key)
+
 
 def order_data(order):
     labels={'new':'Preparando pago','ready':'Listo para pagar','pending':'Pendiente de confirmación',
