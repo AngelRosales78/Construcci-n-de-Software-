@@ -30,6 +30,7 @@ function Answer({ response,chat=false }) {
   return <div className="assistant-answer">
     {!chat && <p className="assistant-answer-context">{response.tickers.join(' y ')} · Ejercicio {response.fiscal_year} · {response.generation_mode==='conversational_ai' ? 'Explicación de IA con evidencias' : response.generation_mode==='local_ai_evidence_routing' ? 'IA con datos de esta pantalla' : response.generation_mode==='context_guard' ? 'Límite del contexto abierto' : 'Lectura calculada'}</p>}
     {chat && <span className="assistant-speaker">FINDSCORE {response.generation_mode==='conversational_ai' ? '· IA' : ''}</span>}
+    {response.generation_mode==='rules' && <p className="assistant-cited-dates">Lectura de indicadores · Sin consumo de consultas de IA.</p>}
     {messages.map((message,index)=><p className={`assistant-message${index===0 ? ' assistant-message-lead' : ''}`} key={index}>{message}</p>)}
     {chat && dates.length>0 && <p className="assistant-cited-dates">Referencias usadas · {dates.join(' · ')}</p>}
     {!!response.answer.examples?.length && <section className="assistant-illustrations" aria-label="Ejemplos ilustrativos"><h4>Un ejemplo para entenderlo</h4><p>Estas cifras son ficticias; no describen a {response.tickers.join(' ni a ')}.</p>{response.answer.examples.map((example,index)=><p className="assistant-example" key={index}>{example}</p>)}</section>}

@@ -143,3 +143,12 @@ it('mantiene visible el cierre propio de Altman-Z aunque las cifras estén plega
  expect(reference.textContent).toContain('2026-09-26')
  expect(reference.closest('details')).toBeNull()
 })
+
+it('distingue la lectura de respaldo de una respuesta generada por IA',async()=>{
+ assistantRepository.send.mockResolvedValue({...response,generation_mode:'rules',answer:{...response.answer,messages:['Lectura de las cifras disponibles.']}})
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ await screen.findByLabelText('Tu pregunta');await ask('¿Qué significa su liquidez?')
+ const log=screen.getByRole('log')
+ expect(within(log).getByText('Lectura de indicadores · Sin consumo de consultas de IA.')).toBeTruthy()
+ expect(log.textContent).not.toContain('FINDSCORE · IA')
+})

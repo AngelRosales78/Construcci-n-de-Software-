@@ -10,9 +10,19 @@ from rest_framework.test import APIClient
 from .test_pillars_liquidity import case
 from .models import AnnualFinancialStatement, Company, AccountPlan, FinancialMetrics
 from .assistant_provider import plan_answer
+from .assistant_facts import answer_for
 
 pytestmark=pytest.mark.django_db
 URL='/api/v1/companies/MSFT/assistant/'
+
+
+def test_overview_does_not_hide_warning_and_missing_behind_many_strengths():
+    facts=[{'id':f'strong-{n}','kind':'strength','topic':'liquidity'} for n in range(8)]
+    facts += [{'id':'warning','kind':'attention','topic':'solvency'},
+              {'id':'missing','kind':'missing','topic':'growth'}]
+    answer=answer_for({'facts':facts,'scope':'company'},['overview'])
+    assert len(answer['cards'])==5
+    assert {'warning','missing'} <= {f['id'] for f in answer['cards']}
 
 
 @pytest.fixture(autouse=True)

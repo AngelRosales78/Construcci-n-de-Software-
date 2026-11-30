@@ -16,7 +16,7 @@ from .assistant_provider import plan_answer, validate_plan, TOPICS, VERSION
 from .models import Company
 from .assistant_context import outside_context
 from .assistant_connection import connected, identity
-from .assistant_chat import small_talk, quick_topic, narrate, followup_topics
+from .assistant_chat import small_talk, quick_topic, narrate, followup_topics, direct_topics, NarrativeRejected, evidence_fallback
 from .assistant_guards import context_reply
 from .ai_allowance import allowance, metered, AllowanceExceeded
 from .monitoring_services import usage_owner, BudgetExceeded, record_error
@@ -138,16 +138,23 @@ class CompanyAssistantView(APIView):
             return Response(result,headers={'Cache-Control':'private, no-store'})
         token=usage_owner.set(request.user.pk)
         try:
-            previous=followup_topics(question,args['history']) if connected() else None
-            plan,hit=({'topics':previous,'context':'current'},False) if previous else plan_answer(pack,question,args['history'],request.user.pk,args['level'])
+            known=(followup_topics(question,args['history']) or direct_topics(question)) if connected() else None
+            plan,hit=({'topics':known,'context':'current'},True) if known else plan_answer(pack,question,args['history'],request.user.pk,args['level'])
             validate_plan(plan)
             topics=['out_of_scope'] if plan['context']=='other' else plan['topics']
             conversational=next((t for t in topics if t in ('greeting','thanks','goodbye','business')),None)
             answer=quick_topic(pack,conversational) if conversational else answer_for(pack,topics)
             prose=None
+            fallback=False
             if connected() and answer['cards'] and any(f['status']=='available' for f in answer['cards']):
-                prose,prose_hit=narrate(pack,answer,question,args['history'],request.user.pk,args['level'])
-                hit=hit and prose_hit
+                try:
+                    prose,prose_hit=narrate(pack,answer,question,args['history'],request.user.pk,args['level'])
+                    hit=hit and prose_hit
+                except NarrativeRejected:
+                    record_error('invalid_provider_response','local_ai')
+                    fallback=True
+                    prose=evidence_fallback(answer)
+                    hit=False
                 answer['messages']=list(dict.fromkeys([*answer['messages'],*prose['paragraphs']]))
                 answer['evidence_ids']=prose['evidence_ids']
             elif connected() and answer['cards'] and not answer['messages']:
@@ -162,9 +169,11 @@ class CompanyAssistantView(APIView):
         result=presentation(pack)
         normalized=''.join(c for c in unicodedata.normalize('NFKD',question.lower()) if not unicodedata.combining(c))
         answer['examples']=examples_for(topics) if re.search(r'ejemplo|explica\w* mas|mas sencillo|no entiend|no entend',normalized) else []
-        result.update(status='available',generation_mode='conversational_ai' if prose else 'local_ai_evidence_routing',cache_hit=hit,
+        result.update(status='available',generation_mode='rules' if fallback else 'conversational_ai' if prose else 'calculated_evidence' if known else 'local_ai_evidence_routing',
+            cache_hit=hit if prose or not known else False,
             answer=answer,level=args['level'],
-            ai_role='La IA explica evidencias de la ficha; el servidor calcula las cifras y conserva sus fechas y fuentes.')
+            ai_role='Lectura de indicadores sin consumo de consultas: la redacción del modelo no superó la revisión.' if fallback else
+                'La IA explica evidencias de la ficha; el servidor calcula las cifras y conserva sus fechas y fuentes.')
         return Response(result,headers={'Cache-Control':'private, no-store'})
 
 

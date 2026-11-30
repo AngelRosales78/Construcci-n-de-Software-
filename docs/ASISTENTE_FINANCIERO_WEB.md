@@ -55,11 +55,18 @@ Contrato: `evidence-assistant-v1`. Los endpoints anteriores de análisis se mant
 - `assistant_provider.py`: selección de temas mediante el proveedor configurado; conserva la conexión local anterior cuando no hay otra configurada.
 - `assistant_connection.py`: conexión del servidor con Open WebUI, límites de respuesta, tiempo de espera y registro del modelo y tokens observados.
 - `assistant_chat.py`: saludos, seguimiento y redacción con evidencias; validación del resultado y caché por usuario, modelo, pregunta, contexto y referencias.
+- `assistant_prompts.py`: prompt experto versionado para explicaciones simples o técnicas. La versión completa se puede leer en `PROMPT_EXPERTO_FINDSCORE.md`.
 - `assistant_lessons.py`: ejemplos y ejercicios revisados, separados de los datos financieros.
 - `assistant_views.py`: autenticación, acceso Pro, validación de entradas y límites de consultas.
 - En la web se conserva la separación entre componente, ViewModel y repositorio.
 
 El historial permanece en memoria del navegador y se reinicia al cambiar empresa o ejercicio. El servidor recibe como máximo las preguntas y temas de cuatro turnos anteriores; no recibe respuestas redactadas por el cliente como si fueran evidencias. No se crea un historial persistente en la base de datos; las respuestas pueden mantenerse cinco minutos en la caché del servidor. Los límites y el registro interno de uso se mantienen activos. El registro distingue el modelo real de cada llamada y no aplica al nuevo modelo una tarifa asignada al anterior.
+
+Las preguntas habituales y los seguimientos inequívocos evitan la clasificación mediante IA. Las preguntas complejas mantienen el clasificador. El resumen reserva espacio para señales favorables, señales de atención y datos ausentes antes de completar su máximo de cinco evidencias. La caché del redactor depende de las evidencias usadas, sin invalidarse por precios ajenos a la respuesta.
+
+El redactor recibe las cifras y fechas como marcadores; el servidor rellena los valores de las evidencias citadas. Los números escritos por el modelo fuera de esos espacios no se aceptan. Si la redacción falla la validación, hay una única corrección; un segundo rechazo ofrece interpretaciones del servidor con `generation_mode=rules`. La web lo identifica como «Lectura de indicadores» y no descuenta una consulta diaria. Esto reduce errores de cifras y algunas afirmaciones engañosas, pero no demuestra la corrección semántica de cualquier frase. Los fallos de conexión siguen informándose sin simular una respuesta del proveedor.
+
+La prueba optativa `tools/verify_assistant_conversation.py` usa una cuenta QA indicada en un archivo privado y guarda únicamente preguntas, respuestas, tiempos y referencias. Las respuestas nuevas sí consumen el cupo normal de esa cuenta; no debe ejecutarse con la cuenta personal del presentador. Incluye saludos con errores, deudas, seguimiento, Altman-Z, resumen, datos faltantes, causas, consejo de inversión, instrucciones maliciosas, otra empresa, otro año y caché.
 
 ## Verificación
 
