@@ -36,7 +36,7 @@ Sin conexión al instituto, muestra **Lectura rápida** y **¿Qué información 
 
 **Di:** «Free tiene cinco consultas de IA al día. Pro cuesta S/ 9,90 por treinta días e incluye cincuenta consultas diarias, comparador e informes comparativos. Los límites se pueden gestionar desde Administración».
 
-Los cupos se renuevan según el día de Lima. Muestra el contador real de la cuenta. Para exportar sin conexión al modelo, desmarca la inclusión de análisis de IA y descarga el PDF con cifras y gráficos existentes. Los informes conservan sus fuentes y avisos de disponibilidad.
+Los cupos se renuevan según el día de Lima. Muestra el contador real de la cuenta. Para exportar sin conexión al modelo, abre el panel del informe, deja desmarcada la opción de añadir una explicación y pulsa **Generar PDF**. Cuando termine, pulsa **Descargar PDF**. Los informes conservan sus fuentes y avisos de disponibilidad.
 
 El pago conectado usa Mercado Pago en entorno de prueba: no se realiza un cobro real. Si lo muestras, usa únicamente los datos de prueba documentados y explica que Pro se activa tras verificar el estado del pago; abrir la página de retorno por sí solo no lo aprueba.
 
@@ -50,7 +50,7 @@ Para la exposición basta con abrir cada sección y explicar su función. Conser
 
 ## Comprobaciones hechas en casa: 30 de noviembre de 2026
 
-- Interfaz: 192 pruebas automatizadas correctas y compilación de producción correcta.
+- Interfaz: 199 pruebas automatizadas correctas y compilación de producción correcta, incluida la revisión posterior del recorrido Free y Pro.
 - Reportes y recuperación: 19 pruebas correctas en una base aislada, incluidas integridad, acceso privado e informe comparativo.
 - Navegador: tarjetas de Microsoft con cifras de la base local, conversación sobre información faltante y acceso desde ella a Lectura rápida; panel de Administración en Chrome.
 - Exportación local de Microsoft completada y PDF descargado. El iniciador recupera el procesador de reportes y reutiliza el proceso al ejecutarlo otra vez.
