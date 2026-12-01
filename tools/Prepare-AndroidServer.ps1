@@ -49,6 +49,10 @@ try {
     }
     Run 'precios del catálogo' @('import_catalog_prices', "$d/catalog_prices.json.gz")
     Run 'estados financieros' @('import_provider_financials', "$d/catalog_financials.json.gz", '--prices', "$d/catalog_prices.json.gz")
+    # Balances 10-K de la SEC con fechas completas: el comparador solo empareja ejercicios con el mismo inicio y cierre.
+    # Reemplazan la fila del proveedor del mismo año; los años sin 10-K conservan la del proveedor.
+    $sec = @(Get-ChildItem "$d/empresas" -Filter '*-annual.json' | ForEach-Object { "$d/empresas/$($_.Name)" })
+    if ($sec.Count) { Run "balances SEC ($($sec.Count) empresas)" (@('import_annual_financials', '--skip-invalid') + $sec) }
     if (Test-Path "$d/altman_references.json") { Run 'Altman' @('import_altman_references', "$d/altman_references.json", '--prices', "$d/catalog_prices.json.gz") }
     if (Test-Path "$d/altman_sec_references.json.gz") { Run 'Altman SEC' @('import_altman_references', "$d/altman_sec_references.json.gz", '--prices', "$d/catalog_prices.json.gz") }
     $audit = @('audit_financial_availability', "$d/catalog_financials.json.gz", '--prices', "$d/catalog_prices.json.gz")

@@ -14,12 +14,28 @@ class Command(BaseCommand):
     help = 'Importar componentes anuales SEC desde el inventario JSON con procedencia'
 
     def add_arguments(self, parser):
-        parser.add_argument('inventory')
+        # Varios inventarios en un solo proceso (por ejemplo, docs/datos/empresas/*-annual.json).
+        parser.add_argument('inventory', nargs='+')
         parser.add_argument('--demo', action='store_true')
+        parser.add_argument('--skip-invalid', action='store_true',
+                            help='Avisar y seguir con el resto si un inventario no es válido (empresas sin 10-K).')
 
     def handle(self, *args, **options):
+        skipped = []
+        for inventory in options['inventory']:
+            try:
+                self.import_one(inventory, options['demo'])
+            except CommandError as exc:
+                if not options['skip_invalid']:
+                    raise
+                skipped.append(inventory)
+                self.stderr.write(str(exc))
+        if skipped:
+            self.stdout.write(self.style.WARNING(f'{len(skipped)} inventarios omitidos; esas empresas conservan los datos previos.'))
+
+    def import_one(self, inventory, demo):
         try:
-            payload = json.loads(Path(options['inventory']).read_text(encoding='utf-8'))
+            payload = json.loads(Path(inventory).read_text(encoding='utf-8'))
             company = Company.objects.get(ticker=payload['ticker'])
             # El inventario conserva la URL oficial; no consulta servicios externos.
             source = payload['source']
@@ -53,7 +69,7 @@ class Command(BaseCommand):
                     company=company, fiscal_year=year,
                     period_start=date.fromisoformat(row['start']), period_end=date.fromisoformat(row['end']),
                     currency=row['unit'], source_url=source, accession=row['accession'],
-                    filed=date.fromisoformat(row['filed']), is_demo=options['demo'],
+                    filed=date.fromisoformat(row['filed']), is_demo=demo,
                     snapshot_sha256=payload['snapshot_sha256'], components=components,
                     inventory_applicable=row.get('inventory_applicable'),
                     inventory_applicability_note=row.get('inventory_applicability_note', ''))
@@ -61,7 +77,7 @@ class Command(BaseCommand):
                 prepared.append(statement)
         except (OSError, KeyError, TypeError, ValueError, ArithmeticError, ValidationError,
                 Company.DoesNotExist, AttributeError) as exc:
-            raise CommandError(f'Inventario anual inválido: {exc}') from exc
+            raise CommandError(f'Inventario anual inválido ({inventory}): {exc}') from exc
         with transaction.atomic():
             for statement in prepared:
                 values = {field.name: getattr(statement, field.name) for field in statement._meta.fields
