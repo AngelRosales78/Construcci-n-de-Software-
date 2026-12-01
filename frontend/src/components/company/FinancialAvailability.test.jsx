@@ -7,7 +7,7 @@ it('explica ausencias con motivos concretos y conserva el cero real', () => {
   render(<MetricCards company={{roe:0,beta:null,indicator_availability:{beta:{label:'Histórico insuficiente',explanation:'Faltan sesiones comunes con el índice.'}}}} />)
   expect(screen.getByText('Histórico insuficiente')).toBeTruthy()
   expect(screen.getByText('Faltan sesiones comunes con el índice.').closest('details')).toBeNull()
-  expect(screen.getByText('0.00%')).toBeTruthy()
+  expect(screen.getByText('0,00 %')).toBeTruthy()
 })
 it('identifica el componente pendiente sin asignar una zona favorable', () => {
   render(<FinancialHealthIndicator altmanZ={{score:null,zone:'unknown',availability:{label:'Valoración del cierre pendiente',explanation:'Falta verificar el valor bursátil del cierre.'}}} />)

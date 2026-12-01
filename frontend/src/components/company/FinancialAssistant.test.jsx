@@ -5,7 +5,7 @@ import FinancialAssistant from './FinancialAssistant'
 import {assistantRepository} from '../../models/assistantRepository'
 
 vi.mock('../../models/assistantRepository',()=>({assistantRepository:{read:vi.fn(),send:vi.fn()}}))
-const fact={id:'current_ratio',topic:'current_ratio',pillar:'liquidity',title:'Liquidez corriente',value:'2,00 veces',kind:'strength',
+const fact={id:'current_ratio',topic:'current_ratio',pillar:'liquidity',title:'Liquidez corriente',value:'2,00 veces',kind:'strength',status:'available',
  meaning:'<script>Texto que no se ejecuta</script>',limit:'No todo es efectivo.',period:{start:'2023-07-01',end:'2024-06-30'},sources:[{label:'Fuente del balance',url:'https://data.sec.gov/source',period:'2024-06-30'}]}
 const meta={schema_version:'evidence-assistant-v1',scope:'company',tickers:['MSFT'],fiscal_year:2024,available_years:[2024,2023],
  facts:[fact],overview:[{id:'strength',title:'Qué destaca',facts:[fact]}],suggestions:['¿Cómo está su liquidez?'],lessons:[{id:'liquidity',title:'Entender la liquidez'}],disclaimer:'Describe datos históricos.'}
@@ -13,7 +13,7 @@ const response={...meta,status:'available',generation_mode:'local_ai_evidence_ro
 const lesson={id:'liquidity',title:'Entender la liquidez',explanation:'Recursos frente a obligaciones.',example:'Ejemplo ilustrativo: empresa ficticia.',
  question:'¿Todo está en efectivo?',options:['Sí.','No.']}
 beforeEach(()=>{vi.resetAllMocks();assistantRepository.read.mockResolvedValue(meta);assistantRepository.send.mockResolvedValue(response)})
-afterEach(cleanup)
+afterEach(()=>{cleanup();vi.restoreAllMocks()})
 const mount=props=>render(<FinancialAssistant a="MSFT" year={2024} initialMode="summary" {...props}/> )
 const tools=async()=>{await screen.findByRole('navigation',{name:'Herramientas del asistente'})}
 const questions=async()=>{await screen.findByRole('button',{name:'Preguntar',exact:true});fireEvent.click(screen.getByRole('button',{name:'Preguntar',exact:true}))}
@@ -92,15 +92,50 @@ it('el asistente comparativo conserva ambas empresas y se carga solo al abrirlo'
  expect(assistantRepository.read.mock.lastCall[0]).toEqual({a:'MSFT',b:'AAPL',year:2024})
  expect(screen.queryByRole('button',{name:'Cambios entre años'})).toBeNull()
 })
-it('un acceso contextual envía una sola pregunta y no la repite después de reiniciar',async()=>{
+it('un acceso contextual prepara la pregunta sin gastar una consulta hasta pulsar Enviar',async()=>{
  mount({initialMode:'question',initialQuestion:'¿Qué significa su Altman-Z?'})
- await waitFor(()=>expect(assistantRepository.send).toHaveBeenCalledTimes(1))
- await waitFor(()=>expect(screen.getByLabelText('Tu pregunta').disabled).toBe(false))
+ const input=await screen.findByLabelText('Tu pregunta')
+ expect(input.value).toBe('¿Qué significa su Altman-Z?')
+ expect(assistantRepository.send).not.toHaveBeenCalled()
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ await waitFor(()=>expect(input.disabled).toBe(false))
+ expect(assistantRepository.send).toHaveBeenCalledTimes(1)
  expect(assistantRepository.send.mock.lastCall[1].question).toBe('¿Qué significa su Altman-Z?')
  expect(screen.getByRole('navigation',{name:'Herramientas del asistente'})).toBeTruthy()
  fireEvent.click(screen.getByRole('button',{name:'Reiniciar conversación'}))
  await act(async()=>{})
  expect(assistantRepository.send).toHaveBeenCalledTimes(1)
+})
+
+it('abre una respuesta nueva por el principio sin llevar al usuario a su última línea',async()=>{
+ let finish
+ assistantRepository.send.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ const input=await screen.findByLabelText('Tu pregunta'),log=screen.getByRole('log')
+ Object.defineProperty(log,'scrollHeight',{configurable:true,value:1500})
+ Object.defineProperty(log,'clientHeight',{configurable:true,value:300})
+ vi.spyOn(Element.prototype,'getBoundingClientRect').mockImplementation(function(){
+  return {top:this.classList.contains('assistant-answer') ? 800-log.scrollTop : 100}
+ })
+ fireEvent.change(input,{target:{value:'Explícame las cifras'}})
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ await act(async()=>finish(response))
+ expect(log.scrollTop).toBe(692)
+ expect(log.scrollTop).toBeLessThan(log.scrollHeight-log.clientHeight)
+})
+
+it('conserva la posición si el usuario revisa mensajes anteriores durante la espera',async()=>{
+ let finish
+ assistantRepository.send.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve}))
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ const input=await screen.findByLabelText('Tu pregunta'),log=screen.getByRole('log')
+ Object.defineProperty(log,'scrollHeight',{configurable:true,value:1500})
+ Object.defineProperty(log,'clientHeight',{configurable:true,value:300})
+ fireEvent.change(input,{target:{value:'Una pregunta nueva'}})
+ fireEvent.click(screen.getByRole('button',{name:'Enviar pregunta',exact:true}))
+ fireEvent.scroll(log,{target:{scrollTop:120}})
+ await act(async()=>finish(response))
+ expect(log.scrollTop).toBe(120)
 })
 
 it('abre el chat y responde a un saludo sin mostrar tarjetas financieras ni imágenes',async()=>{
@@ -140,6 +175,43 @@ it('mantiene visible el cierre propio de Altman-Z aunque las cifras estén plega
  render(<FinancialAssistant a="MSFT" year={2024}/>)
  await screen.findByLabelText('Tu pregunta');await ask('¿Qué significa Altman-Z?')
  const reference=within(screen.getByRole('log')).getByText(/Referencias usadas/)
- expect(reference.textContent).toContain('2026-09-26')
+ expect(reference.querySelector('time').getAttribute('datetime')).toBe('2026-09-26')
+ expect(reference.textContent).toContain('26 sept 2026')
  expect(reference.closest('details')).toBeNull()
+})
+
+it('distingue la lectura de respaldo de una respuesta generada por IA',async()=>{
+ assistantRepository.send.mockResolvedValue({...response,generation_mode:'rules',answer:{...response.answer,messages:['Lectura de las cifras disponibles.']}})
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ await screen.findByLabelText('Tu pregunta');await ask('¿Qué significa su liquidez?')
+ const log=screen.getByRole('log')
+ expect(within(log).getByText('Lectura de indicadores · Sin consumo de consultas de IA.')).toBeTruthy()
+ expect(log.textContent).not.toContain('FINDSCORE · IA')
+})
+
+it('sitúa la fecha antes de la explicación y conserva el contexto al pedir un ejemplo',async()=>{
+ assistantRepository.send.mockResolvedValue({...response,answer:{...response.answer,messages:['Una explicación breve.']}})
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ await screen.findByLabelText('Tu pregunta');await ask('¿Cómo está su liquidez?')
+ const log=screen.getByRole('log'),date=within(log).getByText(/Referencias usadas/),message=within(log).getByText('Una explicación breve.')
+ expect(date.compareDocumentPosition(message)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+ expect(date.querySelector('time').getAttribute('datetime')).toBe('2024-06-30')
+ expect(assistantRepository.send).toHaveBeenCalledTimes(1)
+ fireEvent.click(screen.getByRole('button',{name:'Dame un ejemplo',exact:true}))
+ await waitFor(()=>expect(assistantRepository.send).toHaveBeenCalledTimes(2))
+ const payload=assistantRepository.send.mock.lastCall[1]
+ expect(payload.question).toBe('Dame un ejemplo')
+ expect(payload.history).toEqual([{question:'¿Cómo está su liquidez?',topics:['liquidity']}])
+ await waitFor(()=>expect(screen.getByLabelText('Tu pregunta').disabled).toBe(false))
+ expect(screen.getAllByRole('group',{name:'Continuar la conversación'})).toHaveLength(1)
+})
+
+it('ante datos ausentes permite volver a las cifras sin pedir otra respuesta a la IA',async()=>{
+ assistantRepository.send.mockResolvedValue({...response,answer:{topics:['missing'],cards:[{...fact,status:'unavailable',value:'No disponible'}],messages:['Faltan datos para calcularlo.']}})
+ render(<FinancialAssistant a="MSFT" year={2024}/>)
+ await screen.findByLabelText('Tu pregunta');await ask('¿Qué información falta?')
+ expect(screen.queryByRole('button',{name:'Dame un ejemplo',exact:true})).toBeNull()
+ fireEvent.click(screen.getByRole('button',{name:'Ver cifras disponibles',exact:true}))
+ expect(screen.getByRole('button',{name:'Lectura rápida',exact:true}).getAttribute('aria-pressed')).toBe('true')
+ expect(assistantRepository.send).toHaveBeenCalledTimes(1)
 })

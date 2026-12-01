@@ -33,7 +33,7 @@ export default function CompanySearch() {
             initialSector={params.sector} initialOrdering={params.ordering} />
           <label className="coverage-filter"><input type="checkbox" checked={params.withData} onChange={event => setWithData(event.target.checked)} /> Solo con indicadores o balances cargados</label>
           </section>
-          <div className="results-heading"><h2>{params.q ? `Resultados para “${params.q}”` : 'Empresas del catálogo'}</h2><span className="catalog-result-count" role="status" aria-live="polite" aria-atomic="true">{loading ? 'Consultando…' : <><strong>{count}</strong> resultados</>}</span></div>
+          <div className="results-heading"><h2>{params.q ? `Resultados para “${params.q}”` : 'Empresas del catálogo'}</h2><span className="catalog-result-count" role="status" aria-live="polite" aria-atomic="true">{loading ? 'Consultando…' : <><strong>{count}</strong> {count === 1 ? 'resultado' : 'resultados'}</>}</span></div>
           <p className="catalog-reading-note">Primero elige una empresa. Su ficha explica estas cifras históricas, sus fechas y fuentes.</p>
           {favorites.error && <div role="alert"><p>{favorites.error}</p><button onClick={favorites.reload}>Reintentar favoritos</button></div>}
           <ActionNotice message={favorites.message}><Link to="/favorites">Ver favoritos →</Link></ActionNotice>
@@ -41,7 +41,7 @@ export default function CompanySearch() {
           {!error && <nav aria-label="Páginas de empresas">
             <button disabled={loading || params.page === 1}
               onClick={previousPage}>Anterior</button>
-            <span>Página {params.page} · {count} empresas</span>
+            <span>Página {params.page} · {count} {count === 1 ? 'empresa' : 'empresas'}</span>
             <button disabled={loading || !hasNext}
               onClick={nextPage}>Siguiente</button>
           </nav>}

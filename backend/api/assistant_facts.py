@@ -239,7 +239,11 @@ def answer_for(pack, topics):
             if not missing:
                 messages.append('No se detectan indicadores ausentes en esta lectura. Esto no significa que conozcamos toda la empresa: siguen faltando contexto y documentación para explicar causas o anticipar resultados.')
         elif topic in ('overview','comparison','changes'):
-            selected.extend(f for group in ('strength','attention','neutral','missing') for f in facts if f['kind']==group)
+            groups=[[f for f in facts if f['kind']==kind] for kind in ('strength','attention','missing','neutral')]
+            # Cover the different findings before filling remaining slots. A list of
+            # strengths must not hide every warning/missing fact at the five-card cap.
+            selected.extend(group[0] for group in groups if group)
+            selected.extend(f for group in groups for f in group[1:])
         else:
             selected.extend(f for f in facts if f['topic']==topic or f.get('pillar')==topic)
     unique={f['id']:f for f in selected}

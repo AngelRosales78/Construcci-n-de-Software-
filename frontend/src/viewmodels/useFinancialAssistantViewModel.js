@@ -5,8 +5,7 @@ export function useFinancialAssistantViewModel({ a, b, year, deferred=false,init
   const context={a,b,year}
   const key=`${a}:${b || ''}:${year || ''}`
   const sequence=useRef(0), controller=useRef(null), last=useRef(null)
-  const launched=useRef('')
-  const [state,setState]=useState({key,meta:null,mode:initialMode,turns:[],draft:'',busy:'',error:'',summary:null,changes:null,lesson:null,fromYear:'',answer:''})
+  const [state,setState]=useState({key,meta:null,mode:initialMode,turns:[],draft:initialQuestion.slice(0,600),busy:'',error:'',summary:null,changes:null,lesson:null,fromYear:'',answer:''})
   const current=state.key===key ? state : {key,meta:null,mode:'summary',turns:[],draft:'',busy:'',error:'',summary:null,changes:null,lesson:null,fromYear:'',answer:''}
   const patch=values=>setState(previous=>({...previous,...values}))
   function checked(result) {
@@ -48,8 +47,7 @@ export function useFinancialAssistantViewModel({ a, b, year, deferred=false,init
   }
   useEffect(()=>{
     sequence.current++;controller.current?.abort();last.current=null
-    launched.current=''
-    setState({key,meta:null,mode:initialMode,turns:[],draft:'',busy:'',error:'',summary:null,changes:null,lesson:null,fromYear:'',answer:''})
+    setState({key,meta:null,mode:initialMode,turns:[],draft:initialQuestion.slice(0,600),busy:'',error:'',summary:null,changes:null,lesson:null,fromYear:'',answer:''})
     if(!deferred)request(null)
     return ()=>{sequence.current++;controller.current?.abort()}
   },[key,deferred])
@@ -60,10 +58,6 @@ export function useFinancialAssistantViewModel({ a, b, year, deferred=false,init
   }
   const reset=()=>{sequence.current++;controller.current?.abort();last.current=null;patch({turns:[],draft:'',error:'',busy:'',notice:''})}
   const stop=()=>{sequence.current++;controller.current?.abort();patch({busy:'',error:'',notice:'Espera detenida. Tu pregunta sigue en el cuadro para editarla o volver a enviarla.'})}
-  useEffect(()=>{
-    const launchKey=`${key}:${initialQuestion}`
-    if(initialQuestion && current.meta && !current.busy && launched.current!==launchKey){launched.current=launchKey;ask(initialQuestion)}
-  },[key,current.meta,current.busy,initialQuestion])
   return {...current,load:()=>request(null),retry:()=>request(last.current),setMode:mode=>patch({mode,error:''}),
     setDraft:draft=>patch({draft}),ask,reset,stop, summarize:()=>request({action:'summary'}),
     setFromYear:fromYear=>patch({fromYear,changes:null}),compareYears:()=>request({action:'changes',from_year:Number(current.fromYear),to_year:Number(year || current.meta?.fiscal_year)}),

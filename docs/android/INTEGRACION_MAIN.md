@@ -2,6 +2,11 @@
 
 `main` reúne la rama `magallanes-sprint4` hasta `a0fa7d2` (web y servidor de Diego Magallanes) y la rama `Rosales` (app Android de Angel Rosales).
 
+Actualización del 01/12/2026: se incorporaron también los ocho commits posteriores
+de `magallanes-sprint4`, hasta `442220bb`. Se conservaron sin cambios el código de
+Android de `origin/main` (`8703d441`) y los ajustes de sus pruebas. La comprobación
+de esta unión se documenta en [Verificación de main](../VERIFICACION_MAIN_2026-12-01.md).
+
 | Parte | Origen | Notas |
 |---|---|---|
 | `frontend/` | `magallanes-sprint4` | Sin cambios |

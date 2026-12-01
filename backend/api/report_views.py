@@ -86,7 +86,7 @@ def create_snapshot(user, payload):
         companies.append({'ticker': ticker, 'name': company.name, 'pillars': pillars,
                           'summary': company_financial_data(company),
                           'history': [{'date': str(r['date']), 'price': float(r['adjusted_close'])} for r in history]})
-    snapshot = {'companies': companies, 'template_version': 'sprint3-pdf-v2'}
+    snapshot = {'companies': companies, 'template_version': 'findscore-pdf-v4'}
     if payload['kind'] == 'comparison':
         request = SimpleNamespace(user=user, query_params={'a': payload['a'], 'b': payload['b'], 'fiscal_year': str(payload['fiscal_year'])})
         snapshot['comparison'] = ComparisonView().get(request).data

@@ -35,3 +35,11 @@ test('el registro distingue campos opcionales y explica las reglas fuera del pla
   expect(screen.getByText(/Al menos 8 caracteres/)).toBeTruthy()
   expect(screen.getByText('Selecciona el perfil que mejor te describa.')).toBeTruthy()
 })
+
+test('el título de acceso reemplaza el de la pantalla anterior y sigue los enlaces', async () => {
+  document.title = 'Comparar · FINDSCORE'
+  render(<MemoryRouter initialEntries={['/login']}><Login /></MemoryRouter>)
+  expect(document.title).toBe('Iniciar sesión · FINDSCORE')
+  fireEvent.click(screen.getAllByRole('link', {name:'Crear cuenta'})[0])
+  await waitFor(() => expect(document.title).toBe('Crear cuenta · FINDSCORE'))
+})

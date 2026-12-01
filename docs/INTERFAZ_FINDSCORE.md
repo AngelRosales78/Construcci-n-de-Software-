@@ -80,6 +80,14 @@ El recorrido visual revisa acceso, registro, recuperación, inicio, explorador, 
 
 Las capturas reales y el resultado del recorrido se guardan en `../output/findscore-design/`, fuera de Git. La comprobación usa cuentas locales privadas sin imprimir ni versionar contraseñas.
 
-## Prompt de mantenimiento
+## Lectura de cifras: 30 de noviembre de 2026
+
+Las tarjetas de Liquidez, Deudas y Rentabilidad anticipan un indicador disponible, su tramo cuando existe una regla y la fecha de referencia. Reutilizan la consulta de pilares; no añaden descargas externas. Un valor sin regla conserva «Sin clasificación» y una ausencia nunca se convierte en cero. Las fechas principales usan nombres de meses y conservan el día contable original, sin desplazamiento horario.
+
+El chat presenta las fechas citadas antes de la respuesta y permite pedir «Más sencillo», «Dame un ejemplo» o información faltante mediante una acción explícita. Si solo hay datos ausentes, ofrece abrir Lectura rápida sin enviar otra pregunta al modelo. Administración reduce su cabecera y distingue un error de conexión de una falta de permisos; permite reintentar sin esconder los accesos de gestión.
+
+Verificación: 192 pruebas de interfaz y compilación correctas; capturas reales en `../output/home-polish/`. El recorrido explicado está en `GUIA_PRESENTACION_FINDSCORE.md`.
+
+## Prompt de mantenimiento vigente
 
 > Conserva la identidad FINDSCORE y el diseño aprobado: crema, verde bosque, terracota y títulos Bitter. En cada pantalla define un foco principal, reduce contenedores y acciones repetidas, y mantén disponibles los datos y las funciones existentes. Usa animaciones cortas para orientar, respetando movimiento reducido. Verifica escritorio, móvil, teclado, estados de carga/error/vacío y fechas/fuentes. No inventes métricas, no cambies las reglas financieras y no modifiques Android.

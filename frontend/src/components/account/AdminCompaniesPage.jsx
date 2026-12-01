@@ -8,6 +8,7 @@ import MarketDataControls from './MarketDataControls'
 import { sectorLabel } from '../../utils/financialPresentation'
 import './account.css'
 import PageHeading from '../shared/PageHeading'
+import ScrollableTable from '../shared/ScrollableTable'
 import CatalogReview,{catalogIssues,reviewTypes} from './CatalogReview'
 
 const metricNames = { market_cap: 'Capitalización', per: 'PER', roe: 'ROE', beta: 'Beta', dividend_yield: 'Rendimiento por dividendo' }
@@ -22,16 +23,16 @@ export default function AdminCompaniesPage() {
   useEffect(() => setQuery(appliedQuery), [appliedQuery])
   const sectors = [...(vm.sectors.data?.sectors || [])].sort((a,b) => sectorLabel(a.value,a.label).localeCompare(sectorLabel(b.value,b.label),'es'))
   const rows=(vm.resource.data?.results || []).filter(company=>review==='all'||catalogIssues(company).includes(review))
-  return <WorkspaceLayout><div className="account-page">
+  return <WorkspaceLayout><div className="account-page catalog-admin-page">
     <Link to="/admin-panel">Volver a administración</Link><PageHeading eyebrow="ADMINISTRACIÓN · CATÁLOGO" title="Empresas y datos" icon="financials" description="Administra el catálogo y comprueba qué datos tiene cada empresa."/>
     <MarketDataControls market={market} sectors={sectors} usage={vm.resource.data?.market_provider} />
     {vm.sectors.error && <p role="alert">{vm.sectors.error} <button type="button" onClick={vm.sectors.reload}>Reintentar sectores disponibles</button></p>}
     <form className="account-filters" onSubmit={event => { event.preventDefault(); vm.update({ q: query }) }}>
       <label>Empresa o ticker<input value={query} maxLength={120} onChange={event => setQuery(event.target.value)} /></label><button>Buscar</button>
       <label>Listado<select value={vm.params.get('scope') || 'all'} onChange={event => vm.update({ scope: event.target.value })}>
-        <option value="all">Catálogo completo</option><option value="pilot">15 empresas piloto</option></select></label>
+        <option value="all">Completo</option><option value="pilot">15 piloto</option></select></label>
       <label>Estado<select value={vm.params.get('state') || 'all'} onChange={event => vm.update({ state: event.target.value })}>
-        <option value="all">Todos los estados</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
+        <option value="all">Todos</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
       <label>Datos<select value={vm.params.get('coverage') || 'all'} onChange={event => vm.update({ coverage: event.target.value })}>
         <option value="all">Todas las coberturas</option><option value="loaded">Con datos cargados</option><option value="missing">Sin datos cargados</option></select></label>
     </form>
@@ -42,7 +43,7 @@ export default function AdminCompaniesPage() {
       <p>{vm.resource.data.count} empresas encontradas · {vm.resource.data.pilot.selected} de {vm.resource.data.pilot.target} seleccionadas para el piloto.</p>
       <p className="catalog-note">La selección piloto es una propuesta. Pertenecer al catálogo o al piloto no significa tener indicadores completos. Las fechas corresponden a datos importados.</p>
       <CatalogReview companies={vm.resource.data.results} selected={review} onSelect={setReview}/>
-      <div className="account-table"><table><thead><tr><th>Empresa</th><th>Estado</th><th>Cobertura y procedencia</th><th>Acciones</th></tr></thead>
+      <ScrollableTable label="Empresas, datos y acciones"><table><thead><tr><th>Empresa</th><th>Estado</th><th>Cobertura y procedencia</th><th>Acciones</th></tr></thead>
         <tbody>{rows.map(company => <tr key={company.id}>
           <td><Link to={`/company/${encodeURIComponent(company.ticker)}`}>{company.name} · {company.ticker}</Link>
             <small>{sectorLabel(company.sector,company.sector_display)}{company.is_pilot ? ' · Piloto' : ''}</small>
@@ -62,7 +63,7 @@ export default function AdminCompaniesPage() {
           <td><button disabled={vm.busy || market.busy} onClick={() => vm.choose(company,true)}>Editar {company.ticker}</button>
             <button disabled={vm.busy || market.busy} onClick={() => vm.choose(company)}>{company.is_active ? 'Desactivar' : 'Activar'} {company.ticker}</button>
             <button disabled={vm.busy || market.busy} onClick={() => market.chooseRefresh(company)}>Actualizar precios {company.ticker}</button></td>
-        </tr>)}</tbody></table></div>
+        </tr>)}</tbody></table></ScrollableTable>
       {!vm.resource.data.results.length && <p>No hay empresas con esos filtros.</p>}
       {!!vm.resource.data.results.length&&!rows.length && <p role="status">No hay coincidencias con este pendiente en la página actual. Elige «Todas en esta página» o consulta otra página.</p>}
       <div className="account-actions"><button disabled={!vm.resource.data.previous || vm.resource.loading} onClick={() => vm.go(-1)}>Anterior</button>

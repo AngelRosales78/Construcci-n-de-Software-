@@ -23,7 +23,7 @@ def configured(monkeypatch):
             return {'topics':['liquidity'],'context':'current'}
         def prose(*args,**kwargs):
             reserve_call('local_ai')
-            return {'paragraphs':['Su liquidez corriente es 2,00 veces.'],'evidence_ids':['current_ratio']}
+            return {'paragraphs':['Su liquidez corriente es [[current_ratio:value]].'],'evidence_ids':['current_ratio']}
         monkeypatch.setattr('api.assistant_provider.complete_json',plan)
         monkeypatch.setattr('api.assistant_chat.complete_json',prose)
         yield
@@ -66,7 +66,10 @@ def test_guarded_requests_and_failed_generation_do_not_consume_credit(case,monke
     for question in ['Hola','Quiero liquidez de 2099','¿Cuál es el promedio del sector?']:
         assert ask(case[0],question).status_code==200
     assert AIInteraction.objects.count()==0
-    monkeypatch.setattr('api.assistant_chat.complete_json',lambda *args,**kwargs:(_ for _ in ()).throw(TimeoutError()))
+    def failed_model_call(*args,**kwargs):
+        reserve_call('local_ai')
+        raise TimeoutError()
+    monkeypatch.setattr('api.assistant_chat.complete_json',failed_model_call)
     assert ask(case[0],'Explica su liquidez').status_code==503
     assert AIInteraction.objects.get().state=='released'
     assert allowance(User.objects.get(username='pillars'))['used']==0

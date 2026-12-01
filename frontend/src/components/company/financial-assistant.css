@@ -135,6 +135,11 @@
 .workspace-content .financial-assistant .assistant-primary-tabs .assistant-reset { margin-left:auto; color:var(--primary); }
 .assistant-chat .assistant-question-heading { margin:0; }
 .assistant-chat .assistant-conversation { display:flex; flex-direction:column; min-height:180px; margin:0; padding:24px 6px 24px 0; gap:24px; }
+.assistant-chat .assistant-conversation { overflow-anchor:none; scroll-behavior:auto; }
+.assistant-followups { display:flex; flex-wrap:wrap; gap:8px; }
+.workspace-content .financial-assistant .assistant-followups button { min-height:44px; padding:9px 12px; background:var(--paper-white); border:1px solid var(--rule); color:var(--ink); font-size:13px; border-radius:8px; }
+.workspace-content .financial-assistant .assistant-followups button:hover:not(:disabled) { border-color:var(--primary); background:var(--sage); }
+.workspace-content .financial-assistant .assistant-cited-dates + .assistant-message { margin-top:12px; }
 .assistant-chat .assistant-turn { flex-shrink:0; }
 .assistant-chat .assistant-chat-welcome { margin:auto; max-width:440px; padding:28px 10px; text-align:center; }
 .assistant-welcome-mark { display:inline-flex; align-items:center; justify-content:center; width:54px; height:54px; background:var(--sage); color:var(--ink); border-radius:16px; margin-bottom:18px; }
@@ -159,6 +164,7 @@
 .workspace-shell .assistant-drawer .assistant-chat .assistant-question-form textarea { min-height:76px; resize:none; background:var(--paper-white); border-radius:10px; }
 .workspace-shell .assistant-drawer .assistant-question-form > div { flex-direction:row; align-items:center; justify-content:space-between; }
 .workspace-shell .assistant-drawer .assistant-question-form button { width:auto; min-width:112px; }
+.workspace-content .financial-assistant .assistant-question-form .assistant-reset { min-width:0; min-height:44px; padding:8px 10px; font-size:13px; background:transparent; border-color:transparent; color:var(--primary); }
 .assistant-drawer .assistant-modes { margin:10px 0; }
 .workspace-content .financial-assistant .assistant-stop-notice { font-size:13px; color:var(--ink-soft); padding:10px 0; margin:0; }
 @media(max-width:760px) {
@@ -171,6 +177,15 @@
  .workspace-shell .assistant-drawer .assistant-chat .assistant-question-form textarea { min-height:72px; }
  .workspace-shell .assistant-drawer .assistant-footer { padding:8px 0 10px; }
  .workspace-shell .assistant-drawer .assistant-footer p { font-size:11px; }
+ .workspace-shell .assistant-drawer .financial-assistant .assistant-primary-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; padding:6px 0; }
+ .workspace-shell .assistant-drawer .financial-assistant-comparison .assistant-primary-tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .workspace-shell .assistant-drawer .financial-assistant .assistant-primary-tabs > button { display:flex; flex-direction:column; justify-content:center; gap:4px; width:100%; min-width:0; min-height:56px; padding:7px 3px; white-space:normal; font-size:12px; line-height:1.25; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-chat .assistant-question-form { padding:9px 0 6px; gap:5px; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-chat .assistant-question-form textarea { min-height:52px; padding:10px 12px; line-height:1.45; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-chat .assistant-question-form > div { flex-wrap:nowrap; gap:6px; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-question-form > div small { flex:1 1 auto; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-question-form button { min-width:0; min-height:44px; }
+ .workspace-shell .assistant-drawer .financial-assistant.is-chat .assistant-conversation { padding-top:12px; padding-bottom:12px; }
 }
 @media(max-height:720px) {
  .assistant-drawer .assistant-chat .assistant-chat-welcome {padding:8px 0;}

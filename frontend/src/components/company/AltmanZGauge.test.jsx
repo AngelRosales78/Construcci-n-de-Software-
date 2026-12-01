@@ -18,9 +18,9 @@ it.each([null, undefined, NaN, Infinity])('muestra datos insuficientes para %s',
   expect(screen.getByText('No hay datos suficientes para calcular el indicador.')).toBeTruthy()
   expect(screen.queryByLabelText('Resultado de esta empresa')).toBeNull()
 })
-it.each([[-5.9,'distress','Atención'], [0,'distress','Atención'], [1.81,'grey','Intermedia'], [2.99,'grey','Intermedia'], [12.7,'safe','Favorable']])('conserva el puntaje %s sin convertirlo en una nota limitada', (score,zone,label) => {
+it.each([[-5.9,'distress','Atención','-5,90'], [0,'distress','Atención','0,00'], [1.81,'grey','Intermedia','1,81'], [2.99,'grey','Intermedia','2,99'], [12.7,'safe','Favorable','12,70']])('conserva el puntaje %s sin convertirlo en una nota limitada', (score,zone,label,display) => {
   render(<AltmanZGauge score={score} zone={zone} />)
-  expect(screen.getByText(String(score))).toBeTruthy()
+  expect(screen.getByText(display)).toBeTruthy()
   expect(screen.getByText('Mayor que 2,99').closest('details')).toBeNull()
   expect(screen.getByLabelText('Resultado de esta empresa').parentElement.textContent).toContain(label)
   expect(screen.getByText('No es un porcentaje ni una nota sobre 10.')).toBeTruthy()

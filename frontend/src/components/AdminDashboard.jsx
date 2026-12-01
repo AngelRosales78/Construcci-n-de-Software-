@@ -4,14 +4,16 @@ import { useAdminSummaryViewModel } from '../viewmodels/useAdminSummaryViewModel
 import Icon from './shared/Icon'
 
 export default function AdminDashboard() {
-  const { summary, error } = useAdminSummaryViewModel()
+  const { summary, error, retry } = useAdminSummaryViewModel()
   return <WorkspaceLayout>
     <section className="admin-dashboard">
       <header className="admin-cover">
+      <div className="admin-cover-copy">
       <p className="section-eyebrow">ADMINISTRACIÓN</p>
       <h1>Tu centro de control</h1>
-      <p>Elige qué necesitas gestionar. Los cambios de cuentas, catálogo y límites se realizan desde estas secciones.</p>
-      <div className="admin-summary" aria-label="Resumen de la plataforma">{error ? <p role="alert">{error}</p> : summary
+      <p>Gestiona cuentas, datos y el uso de la IA.</p>
+      </div>
+      <div className="admin-summary" aria-label="Resumen de la plataforma">{error ? <div><p role="alert">{error}</p><button type="button" onClick={retry}>Reintentar resumen</button></div> : summary
         ? <><div><Icon name="users" size={22}/><strong>{Number(summary.users).toLocaleString('es-PE')}</strong><span>Usuarios registrados</span></div><div><Icon name="financials" size={22}/><strong>{Number(summary.companies).toLocaleString('es-PE')}</strong><span>Empresas en el catálogo</span></div></>
         : <p role="status">Consultando el resumen…</p>}</div>
       </header>

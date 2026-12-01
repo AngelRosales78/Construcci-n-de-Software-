@@ -2,7 +2,9 @@
 from io import BytesIO
 from html import escape
 import math
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
@@ -12,6 +14,45 @@ from pypdf import PdfReader
 GREEN = colors.HexColor('#158569')
 BLUE = colors.HexColor('#2967b3')
 LABELS = {'liquidity': 'Liquidez', 'profitability': 'Rentabilidad', 'solvency': 'Solvencia', 'efficiency': 'Eficiencia', 'growth': 'Crecimiento'}
+
+
+def display_number(value, decimals=2):
+    """Format the snapshot only; keep zero and a missing value distinct."""
+    try:
+        number = Decimal(str(value))
+        if not number.is_finite():
+            return 'No disponible'
+    except (InvalidOperation, ValueError):
+        return 'No disponible'
+    if decimals is None:
+        text = format(number, ',f')
+        if '.' in text:
+            text = text.rstrip('0').rstrip('.')
+    elif number and abs(number) < Decimal(10) ** -decimals:
+        text = format(number, '.2g')
+    else:
+        text = format(number, f',.{decimals}f')
+    return text.translate(str.maketrans({',': '.', '.': ','}))
+
+
+def display_date(value):
+    try:
+        day = date.fromisoformat(str(value))
+    except ValueError:
+        return 'Fecha sin informar'
+    month = ('ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic')[day.month - 1]
+    return f'{day.day} {month} {day.year}'
+
+
+def generation_date(value):
+    try:
+        stamp = datetime.fromisoformat(value)
+        if stamp.tzinfo is None:
+            return 'Fecha de generación sin zona horaria'
+        local = stamp.astimezone(ZoneInfo('America/Lima'))
+        return f'{display_date(local.date())}, {local:%H:%M} (hora de Lima)'
+    except (TypeError, ValueError):
+        return 'Fecha de generación sin informar'
 
 
 class VectorChart(Flowable):
@@ -66,7 +107,7 @@ class VectorChart(Flowable):
             value = low + span * tick / 4
             y = bottom + height * tick / 4
             c.line(left, y, left + width, y); c.setFillColor(colors.black)
-            c.drawRightString(left - 5, y - 3, f'{value:.2f} {self.unit}')
+            c.drawRightString(left - 5, y - 3, f'{display_number(value)} {self.unit}')
         for index, (label, points) in enumerate(self.series):
             c.setStrokeColor(palette[index % 2]); c.setFillColor(palette[index % 2]); c.setDash([] if index == 0 else [5, 3])
             c.setLineWidth(1.2); path = c.beginPath()
@@ -76,7 +117,7 @@ class VectorChart(Flowable):
                 path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
             c.drawPath(path); c.drawString(left + index * 220, self.height - 12, label)
         c.setDash([]); c.setFillColor(colors.black)
-        c.drawString(left, 12, dates[0]); c.drawRightString(left + width, 12, dates[-1])
+        c.drawString(left, 12, display_date(dates[0])); c.drawRightString(left + width, 12, display_date(dates[-1]))
 
 
 def render_report(snapshot, request):
@@ -86,6 +127,7 @@ def render_report(snapshot, request):
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name='Small', fontSize=8, leading=11, spaceAfter=5))
     styles['BodyText'].fontSize = 9; styles['BodyText'].leading = 12
+    styles['Heading2'].keepWithNext = True
     def p(text, style='BodyText'):
         return Paragraph(escape(str(text if text is not None else 'No disponible')), styles[style])
     def table(rows, widths):
@@ -98,15 +140,15 @@ def render_report(snapshot, request):
     width = page_size[0] - 72
     story = [p('FINDSCORE - Informe histórico', 'Title'), Spacer(1, 8)]
     story += [p(' / '.join(f"{row['ticker']} - {row['name']}" for row in companies), 'Heading2'),
-              p(f"Ejercicio solicitado: {request['fiscal_year']} | Generado: {snapshot['generated_at']}"),
+              p(f"Ejercicio solicitado: {request['fiscal_year']} | Generado: {generation_date(snapshot['generated_at'])}"),
               p('Datos históricos importados. Notas académicas; no constituyen una recomendación de inversión.', 'Small')]
     for row in companies:
         period = row['pillars']['period']
         if row['pillars'].get('period_basis') == 'provider_normalized':
-            story.append(p(f"{row['ticker']}: referencia anual del proveedor {period.get('end')}; {row['pillars'].get('currency', 'USD')}"))
+            story.append(p(f"{row['ticker']}: referencia anual del proveedor {display_date(period.get('end'))}; {row['pillars'].get('currency', 'USD')}"))
             story.append(p(row['pillars']['period_note'], 'Small'))
         else:
-            story.append(p(f"{row['ticker']}: {period.get('start') or 'Sin inicio'} a {period.get('end') or 'Sin cierre'}; {row['pillars'].get('currency', 'USD')}"))
+            story.append(p(f"{row['ticker']}: {display_date(period.get('start'))} a {display_date(period.get('end'))}; {row['pillars'].get('currency', 'USD')}"))
     if comparison:
         pair = snapshot['comparison']
         rows = [['Pilar', companies[0]['ticker'], companies[1]['ticker'], 'Resultado de la comparación']]
@@ -119,11 +161,11 @@ def render_report(snapshot, request):
         row = companies[0]
         summary = row['summary']
         story += [p('Ficha técnica', 'Heading2'), table([['Indicador', 'Valor de referencia'],
-            *[[label, summary.get(key)] for key, label in [('per', 'PER'), ('roe', 'ROE (%)'), ('market_cap', 'Capitalización'),
+            *[[label, display_number(summary.get(key))] for key, label in [('per', 'PER'), ('roe', 'ROE (%)'), ('market_cap', 'Capitalización (USD)'),
                ('beta', 'Beta'), ('dividend_yield', 'Dividendo (%)')]],
-            ['Altman-Z', (summary.get('altman_z') or {}).get('score')],
+            ['Altman-Z', display_number((summary.get('altman_z') or {}).get('score'))],
             ['Perfil Altman-Z', (summary.get('profile') or {}).get('label')],
-            ['Sector', summary.get('sector_display')], ['Referencia del resumen', summary.get('as_of')]], [180, width - 180])]
+            ['Sector', summary.get('sector_display')], ['Referencia del resumen', display_date(summary.get('as_of'))]], [180, width - 180])]
         quote = summary.get('quote')
         for key, availability in summary.get('indicator_availability', {}).items():
             if availability['status'] == 'unavailable':
@@ -136,25 +178,32 @@ def render_report(snapshot, request):
             story.append(p(f"Altman-Z: período contable {altman_reference['period_start']} a {altman_reference['period_end']}; precio sin ajustar de {altman_reference['price_date']}: {altman_reference['unadjusted_close']} USD. Acciones al cierre: {altman_reference['shares_outstanding']}.", 'Small'))
             story.append(p(altman_reference['method'] + ' Fuente: ' + altman_reference['report_url'], 'Small'))
         if quote:
-            story.append(p(f"Último cierre ajustado importado: {quote['adjusted_close']} {quote['currency']} - {quote['date']}", 'Small'))
+            story.append(p(f"Último cierre ajustado importado: {display_number(quote['adjusted_close'])} {quote['currency']} - {display_date(quote['date'])}", 'Small'))
         story.append(p('Fuente del resumen: ' + str(summary.get('source') or 'Sin fuente disponible'), 'Small'))
         for name, evidence in summary.get('field_sources', {}).items():
             story.append(p(f"{name}: referencia {evidence['as_of']}. {evidence['method']} Fuente: {evidence['source']}", 'Small'))
         for pillar in row['pillars']['pillars']:
             story.append(p(pillar['label'] + ' - Nota: ' + (pillar['score'].get('display_value') or 'No disponible'), 'Heading2'))
             for metric in pillar['metrics']:
-                unit = {'percent': '%', 'times': 'veces'}.get(metric.get('unit'), metric.get('unit', ''))
-                story.append(p(f"{metric['label']}: {metric.get('display_value') or 'No disponible'} {unit}"))
-                story.append(p(metric.get('formula_display') or metric.get('formula') or metric.get('reason') or '', 'Small'))
+                unit = {'percent': '%', 'times': 'veces', 'days': 'días'}.get(metric.get('unit'), metric.get('unit', ''))
+                available = metric.get('status') == 'available'
+                value = metric.get('display_value') if available else ('No aplica' if metric.get('status') == 'not_applicable' else 'No disponible')
+                story.append(p(f"{metric['label']}: {value}{' ' + unit if available and unit else ''}"))
+                formula = metric.get('formula_display') or metric.get('formula')
+                if formula:
+                    story.append(p(formula, 'Small'))
+                if not available:
+                    story.append(p(metric.get('explanation') or 'No hay componentes suficientes para calcular este indicador.', 'Small'))
                 for component in metric.get('components', []):
                     component_period = component['period']
-                    period_text = (f"referencia anual del proveedor {component_period['end']}" if component['source'].get('period_basis') == 'provider_normalized'
-                                   else f"{component_period['start']} a {component_period['end']}")
-                    story.append(p(f"{component['label']}: {component['value']} {component.get('unit', '')}; {period_text}", 'Small'))
+                    period_text = (f"referencia anual del proveedor {display_date(component_period['end'])}" if component['source'].get('period_basis') == 'provider_normalized'
+                                   else f"{display_date(component_period['start'])} a {display_date(component_period['end'])}")
+                    story.append(p(f"{component['label']}: {display_number(component['value'], decimals=None)} {component.get('unit', '')}; {period_text}", 'Small'))
     if request['include_charts']:
         if comparison:
             story.append(PageBreak())
-        story.append(p('Gráficos vectoriales - ' + request['range'], 'Heading2'))
+        range_label = {'1M': '1 mes', '6M': '6 meses', '1Y': '1 año', '5Y': '5 años'}[request['range']]
+        story.append(p(('Gráficos comparativos - ' if comparison else 'Historial de precios - ') + range_label, 'Heading2'))
         if comparison:
             hist = snapshot['history']
             series = [(c['ticker'], [(v['date'], v[side]) for v in hist['points']]) for c, side in zip(companies, ('a', 'b'))]
@@ -166,10 +215,16 @@ def render_report(snapshot, request):
         else:
             history = companies[0]['history']
             story.append(VectorChart([(companies[0]['ticker'], [(v['date'], v['price']) for v in history])], width=width, unit='USD'))
+        has_radar = comparison
         if not comparison:
             scores = [(row['ticker'], [p['score'].get('value') if p['score']['status'] == 'available' else None for p in row['pillars']['pillars']]) for row in companies]
-            story.append(VectorChart(scores, width=width, height=200, radar=True))
-        story.append(p('Radar de 0 a 100. Una línea continua y otra discontinua distinguen las empresas; no se sustituyen notas ausentes por cero.', 'Small'))
+            has_radar = any(len(values) == 5 and all(value is not None for value in values) for _, values in scores)
+            if has_radar:
+                story.append(VectorChart(scores, width=width, height=200, radar=True))
+            else:
+                story.append(p('Radar no disponible: faltan notas válidas para los cinco pilares. Las cifras disponibles se conservan en el detalle.', 'Small'))
+        if has_radar:
+            story.append(p('Radar de 0 a 100. Una línea continua y otra discontinua distinguen las empresas; no se sustituyen notas ausentes por cero.', 'Small'))
     if request['include_analysis']:
         analysis = snapshot['analysis']
         story.append(p('Análisis - ' + {'ai': 'IA local', 'mixed': 'Origen mixto', 'rules': 'Reglas'}[analysis['origin']], 'Heading2'))

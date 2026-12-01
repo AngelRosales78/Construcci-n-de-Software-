@@ -43,8 +43,9 @@ export function PillarMetric({ metric }) {
   </article>
 }
 
-export default function FinancialPillars({ view = 'pillars' }) {
+export default function FinancialPillars({ view = 'pillars', onData }) {
   const { data, year, setYear, loading, error, retry, hash = '' } = useFinancialPillarsViewModel()
+  useEffect(()=>{onData?.(data)},[data,onData])
   const years = data?.available_years || []
   const [activePillar, setActivePillar] = useState('liquidity')
   useEffect(() => {

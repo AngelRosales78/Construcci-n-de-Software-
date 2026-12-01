@@ -55,11 +55,18 @@ Contrato: `evidence-assistant-v1`. Los endpoints anteriores de análisis se mant
 - `assistant_provider.py`: selección de temas mediante el proveedor configurado; conserva la conexión local anterior cuando no hay otra configurada.
 - `assistant_connection.py`: conexión del servidor con Open WebUI, límites de respuesta, tiempo de espera y registro del modelo y tokens observados.
 - `assistant_chat.py`: saludos, seguimiento y redacción con evidencias; validación del resultado y caché por usuario, modelo, pregunta, contexto y referencias.
+- `assistant_prompts.py`: prompt experto versionado para explicaciones simples o técnicas. La versión completa se puede leer en `PROMPT_EXPERTO_FINDSCORE.md`.
 - `assistant_lessons.py`: ejemplos y ejercicios revisados, separados de los datos financieros.
 - `assistant_views.py`: autenticación, acceso Pro, validación de entradas y límites de consultas.
 - En la web se conserva la separación entre componente, ViewModel y repositorio.
 
 El historial permanece en memoria del navegador y se reinicia al cambiar empresa o ejercicio. El servidor recibe como máximo las preguntas y temas de cuatro turnos anteriores; no recibe respuestas redactadas por el cliente como si fueran evidencias. No se crea un historial persistente en la base de datos; las respuestas pueden mantenerse cinco minutos en la caché del servidor. Los límites y el registro interno de uso se mantienen activos. El registro distingue el modelo real de cada llamada y no aplica al nuevo modelo una tarifa asignada al anterior.
+
+Las preguntas habituales y los seguimientos inequívocos evitan la clasificación mediante IA. Las preguntas complejas mantienen el clasificador. El resumen reserva espacio para señales favorables, señales de atención y datos ausentes antes de completar su máximo de cinco evidencias. La caché del redactor depende de las evidencias usadas, sin invalidarse por precios ajenos a la respuesta.
+
+El redactor recibe las cifras y fechas como marcadores; el servidor rellena los valores de las evidencias citadas. Los números escritos por el modelo fuera de esos espacios no se aceptan. Si la redacción falla la validación, hay una única corrección; un segundo rechazo ofrece interpretaciones del servidor con `generation_mode=rules`. La web lo identifica como «Lectura de indicadores» y no descuenta una consulta diaria. Esto reduce errores de cifras y algunas afirmaciones engañosas, pero no demuestra la corrección semántica de cualquier frase. Los fallos de conexión siguen informándose sin simular una respuesta del proveedor.
+
+La prueba optativa `tools/verify_assistant_conversation.py` usa una cuenta QA indicada en un archivo privado y guarda únicamente preguntas, respuestas, tiempos y referencias. Las respuestas nuevas sí consumen el cupo normal de esa cuenta; no debe ejecutarse con la cuenta personal del presentador. Incluye saludos con errores, deudas, seguimiento, Altman-Z, resumen, datos faltantes, causas, consejo de inversión, instrucciones maliciosas, otra empresa, otro año y caché.
 
 ## Verificación
 
@@ -96,6 +103,14 @@ La comprobación general del servidor aprobó 842 pruebas y omitió una comproba
 En la comprobación de conexión del 29 de noviembre de 2026, Open WebUI no respondió dentro del tiempo de espera. La consulta real devolvió 503 y no descontó el cupo; el saludo siguió funcionando. Esto comprueba el tratamiento del fallo, no una respuesta exitosa del modelo. La conexión de Qwen debe estar disponible para generar nuevas explicaciones.
 
 ## Límites de interpretación
+
+### Lectura y envío del chat · 30 de noviembre de 2026
+
+Los accesos contextuales preparan la pregunta como borrador: abrir el asistente no la envía ni consume consultas. El usuario puede editarla y pulsar Enviar. Una respuesta nueva se sitúa por su comienzo, en vez de desplazar el historial hasta sus fuentes finales; si el usuario está leyendo mensajes anteriores durante la espera, se conserva su posición. En pantallas estrechas las cuatro herramientas comparten una fila y Reiniciar está junto al formulario, dejando más espacio a la conversación.
+
+La comprobación del chat y su lanzador aprobó 17 pruebas; la compilación de la web también pasó. Se comprobó una generación nueva con Qwen conectado y otra pregunta nueva desde el navegador. Abrir el chat conservó el saldo de la cuenta QA, enviar una nueva respuesta válida descontó una consulta y el comienzo de la respuesta quedó visible en una conversación de 287 píxeles de alto. Las capturas y la lectura de posición se guardaron fuera de Git, en `../output/chat-reading-fix/`. Esta comprobación valida el flujo de lectura y envío; no certifica cada matiz financiero del texto del modelo.
+
+La revisión posterior detectó una afirmación incorrecta de Qwen sobre la prueba ácida: presentaba sus recursos agregados como liquidez inmediata pese a incluir cuentas por cobrar. Se reforzaron el prompt y la validación de ese indicador para rechazar ese tipo de afirmación, incluso si va seguida de una salvedad contradictoria. Se conservan las definiciones que niegan explícitamente que los derechos de cobro sean efectivo. La prueba nueva con Qwen respondió en 2,81 segundos, sin caché, aclarando que las cuentas por cobrar no son dinero disponible al instante. Las 122 pruebas del asistente, sus límites y sus guardas pasaron. Son comprobaciones finitas: no certifican la corrección semántica de cualquier respuesta futura.
 
 - No es un chat de propósito general ni consulta noticias o precios en vivo.
 - Una interpretación académica no acredita solvencia ni permite recomendar una inversión.
