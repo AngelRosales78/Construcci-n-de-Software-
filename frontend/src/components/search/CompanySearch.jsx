@@ -11,6 +11,7 @@ import ActionNotice from '../shared/ActionNotice'
 import MotionControl from '../shared/MotionControl'
 import {sectorLabel} from '../../utils/financialPresentation'
 import './catalog.css'
+import ReadingCompanies from './ReadingCompanies'
 
 
 export default function CompanySearch() {
@@ -25,6 +26,7 @@ export default function CompanySearch() {
         </div><div className="catalog-search-tools"><SearchBar onSearch={handleSearch} onSubmitSearch={saveHistory} initialValue={params.q} /><MotionControl/></div>
       </div>
       <div className="catalog-notice"><p><strong>Catálogo S&amp;P 500 y altas manuales.</strong> Cada ficha indica sus datos disponibles y si su pertenencia al índice está verificada.</p></div>
+      {!params.q && params.page === 1 && <ReadingCompanies sector={params.sector}/>}
       <div className="search-content">
         <section className="search-main" aria-label="Resultados de búsqueda">
           <section className="catalog-filter-panel" aria-label="Filtros del catálogo">
