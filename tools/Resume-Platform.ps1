@@ -34,5 +34,16 @@ if (!(Test-ResumePort 55193)) {
     $process=Start-Process -FilePath $node -ArgumentList 'node_modules/vite/bin/vite.js','--host','127.0.0.1','--port','55193','--strictPort' -WorkingDirectory (Join-Path $resumeRepo 'frontend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $resumeState 'web.out') -RedirectStandardError (Join-Path $resumeState 'web.err') -PassThru
     $state.web=$process.Id
 }
+# A live API does not mean the export queue is being processed. Adopt only a
+# worker from this project's Python environment; never stop a reused PID.
+$reportCandidates=@(Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Where-Object {
+    $_.ExecutablePath -eq $resumePython -and $_.CommandLine -match 'manage\.py["\s]+report_worker(?:\s|$)'
+})
+if ($reportCandidates.Count) {
+    $state.reports=$reportCandidates[0].ProcessId
+} else {
+    $process=Start-Process -FilePath $resumePython -ArgumentList '-B','manage.py','report_worker' -WorkingDirectory (Join-Path $resumeRepo 'backend') -WindowStyle Hidden -RedirectStandardOutput (Join-Path $resumeState 'reports.out') -RedirectStandardError (Join-Path $resumeState 'reports.err') -PassThru
+    $state.reports=$process.Id
+}
 $state | ConvertTo-Json | Set-Content -LiteralPath $stateFile -Encoding UTF8
 Write-Host 'Plataforma reanudada conservando las cuentas y los datos existentes.'
