@@ -14,7 +14,17 @@ export const formatFinancialNumber = (value, decimals = 2) => {
   const options = amount !== 0 && Math.abs(amount) < 10 ** -decimals
     ? { maximumSignificantDigits: 2 }
     : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
-  return amount.toLocaleString('es-PE', options)
+  return amount.toLocaleString('es-ES', options)
+}
+
+// A reporting date is a calendar day, not a browser-local timestamp.
+export const formatFinancialDate = (value, fallback = 'Fecha sin informar') => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(?:T.*)?$/.test(value)) return fallback
+  if (value.length>10 && !Number.isFinite(Date.parse(value))) return fallback
+  const iso = value.slice(0, 10)
+  const date = new Date(`${iso}T00:00:00Z`)
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== iso) return fallback
+  return `${date.getUTCDate()} ${['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'][date.getUTCMonth()]} ${date.getUTCFullYear()}`
 }
 
 export const formatMarketValue = value => {

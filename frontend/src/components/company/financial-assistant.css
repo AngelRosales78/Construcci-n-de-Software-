@@ -136,6 +136,10 @@
 .assistant-chat .assistant-question-heading { margin:0; }
 .assistant-chat .assistant-conversation { display:flex; flex-direction:column; min-height:180px; margin:0; padding:24px 6px 24px 0; gap:24px; }
 .assistant-chat .assistant-conversation { overflow-anchor:none; scroll-behavior:auto; }
+.assistant-followups { display:flex; flex-wrap:wrap; gap:8px; }
+.workspace-content .financial-assistant .assistant-followups button { min-height:44px; padding:9px 12px; background:var(--paper-white); border:1px solid var(--rule); color:var(--ink); font-size:13px; border-radius:8px; }
+.workspace-content .financial-assistant .assistant-followups button:hover:not(:disabled) { border-color:var(--primary); background:var(--sage); }
+.workspace-content .financial-assistant .assistant-cited-dates + .assistant-message { margin-top:12px; }
 .assistant-chat .assistant-turn { flex-shrink:0; }
 .assistant-chat .assistant-chat-welcome { margin:auto; max-width:440px; padding:28px 10px; text-align:center; }
 .assistant-welcome-mark { display:inline-flex; align-items:center; justify-content:center; width:54px; height:54px; background:var(--sage); color:var(--ink); border-radius:16px; margin-bottom:18px; }

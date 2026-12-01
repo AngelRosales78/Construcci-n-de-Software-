@@ -3,7 +3,7 @@ import { usePriceChartViewModel } from '../../viewmodels/usePriceChartViewModel'
 import Highcharts from 'highcharts/highstock'
 import HighchartsReact from 'highcharts-react-official'
 import PriceRangeSummary from './PriceRangeSummary'
-import {formatFinancialNumber,hasIndicatorValue} from '../../utils/financialPresentation'
+import {formatFinancialNumber,hasIndicatorValue,formatFinancialDate} from '../../utils/financialPresentation'
 
 function PriceSource({ source }) {
   try {
@@ -54,10 +54,10 @@ export default function PriceChart({ active = true }) {
       : data.currencies?.length>1 ? <div role="alert"><p>Este historial reúne monedas distintas. No se muestra una línea ni una variación que las mezcle.</p><p>Fuentes: {(data.sources || []).map(source=><span key={source}><PriceSource source={source}/>{' '}</span>)}</p></div> : <>
         <PriceRangeSummary history={history} currencies={data.currencies}/>
         <div className="chart-axis-guide"><span>Horizontal: fechas</span><span>Vertical: cierre ajustado en {data.currencies?.[0] || 'moneda sin indicar'}</span><button type="button" onClick={()=>chart.current?.xAxis?.[0]?.setExtremes(null,null)}>Ver rango completo</button></div>
-        <div className="chart-inspection" aria-live="polite"><div><small>Fecha que estás consultando</small><strong>{formatFinancialNumber(inspected.price)} <span>{data.currencies?.[0]}</span></strong></div><time dateTime={inspected.date}>{inspected.date}</time></div>
-        <p className="chart-date-range">Periodo disponible: {data.history[0].date} → {data.history[data.history.length - 1].date} · {data.history.length} sesiones</p>
+        <div className="chart-inspection" aria-live="polite"><div><small>Fecha que estás consultando</small><strong>{formatFinancialNumber(inspected.price)} <span>{data.currencies?.[0]}</span></strong></div><time dateTime={inspected.date} title={inspected.date}>{formatFinancialDate(inspected.date)}</time></div>
+        <p className="chart-date-range">Periodo disponible: {formatFinancialDate(data.history[0].date)} → {formatFinancialDate(data.history[data.history.length - 1].date)} · {data.history.length} sesiones</p>
         <div className="chart-presentation" key={historyKey}><HighchartsReact highcharts={Highcharts} constructorType="stockChart" options={options} callback={instance => { chart.current = instance }} /></div>
-        <label className="chart-session-control">Consultar un precio histórico<input type="range" aria-label="Consultar un precio histórico" min="0" max={history.length - 1} value={selectedIndex} aria-valuetext={`${inspected.date}: ${inspected.price} ${data.currencies?.[0] || ''}`} onChange={event => setInspection({key:historyKey,index:Number(event.target.value)})} /><span>La línea vertical marca la sesión. Usa el control o las flechas del teclado.</span></label>
+        <label className="chart-session-control">Consultar un precio histórico<input type="range" aria-label="Consultar un precio histórico" min="0" max={history.length - 1} value={selectedIndex} aria-valuetext={`${formatFinancialDate(inspected.date)}: ${formatFinancialNumber(inspected.price)} ${data.currencies?.[0] || ''}`} onChange={event => setInspection({key:historyKey,index:Number(event.target.value)})} /><span>La línea vertical marca la sesión. Usa el control o las flechas del teclado.</span></label>
         <div className="chart-session-actions"><button type="button" disabled={selectedIndex<=0} onClick={()=>setInspection({key:historyKey,index:selectedIndex-1})}>Fecha anterior</button><button type="button" disabled={selectedIndex>=history.length-1} onClick={()=>setInspection({key:historyKey,index:selectedIndex+1})}>Fecha siguiente</button></div>
         <div className="chart-caption"><p>Arrastra para ampliar; usa el navegador inferior para cambiar el intervalo.</p><p>Fuente: {data.sources.map((source,index) => <span key={`${source}-${index}`}>{index > 0 && ', '}<PriceSource source={source} /></span>)} · {data.is_demo ? 'Datos pendientes de verificar' : 'Datos importados'}</p></div>
       </>}

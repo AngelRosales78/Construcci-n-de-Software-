@@ -19,5 +19,5 @@ it('presenta el rango completo como contexto y no convierte una ausencia en vari
  expect(screen.getByText('No calculable')).toBeTruthy()
  expect(screen.getByText('Sin datos')).toBeTruthy()
  expect(screen.getByText(/El zoom solo acerca el gráfico/)).toBeTruthy()
- expect(screen.queryByText('0.00 %')).toBeNull()
+ expect(screen.queryByText('0,00 %')).toBeNull()
 })
