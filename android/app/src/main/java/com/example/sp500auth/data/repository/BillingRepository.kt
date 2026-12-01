@@ -29,7 +29,8 @@ data class PaymentResult(val schema_version: String? = null, val owner_id: Strin
 // Shared-server payloads.
 data class ServerPlanFeature(val label: String? = null, val free: Boolean? = null, val pro: Boolean? = null)
 data class ServerPlans(val simulated: Boolean? = null, val amount: String? = null, val currency: String? = null,
-    val duration_days: Int? = null, val features: List<ServerPlanFeature>? = null)
+    val duration_days: Int? = null, val features: List<ServerPlanFeature>? = null,
+    val free_daily_comparisons: Int? = null)
 data class ServerReceipt(val id: String? = null, val request_id: String? = null, val plan: String? = null, val outcome: String? = null,
     val amount: String? = null, val currency: String? = null, val duration_days: Int? = null, val starts_at: String? = null,
     val ends_at: String? = null, val created_at: String? = null, val email_status: String? = null, val simulated: Boolean? = null)
@@ -62,8 +63,19 @@ internal fun validSubscription(info: AccessInfo?, owner: String) = info != null 
 internal fun ServerPlans.toPlans(): PlansInfo {
     val rows = features.orEmpty()
     val days = duration_days ?: 30
+    val freeComparisons = free_daily_comparisons ?: 3
     fun plan(id: String, name: String, price: String?, popular: Boolean, description: String, included: (ServerPlanFeature) -> Boolean?) =
-        PlanInfo(id, name, price, popular, description, rows.mapIndexed { index, row -> PlanFeature("f$index", row.label, included(row) == true) })
+        PlanInfo(id, name, price, popular, description, rows.mapIndexed { index, row ->
+            // El servidor limita el comparador de Free por día (comparison_limit); la fila compartida aún lo marca solo para Pro.
+            if (row.label.orEmpty().startsWith("Comparador")) {
+                val free = id == "free"
+                when {
+                    free && freeComparisons <= 0 -> PlanFeature("f$index", row.label, false)
+                    free -> PlanFeature("f$index", "${row.label}: $freeComparisons ${if (freeComparisons == 1) "comparación" else "comparaciones"} al día", true)
+                    else -> PlanFeature("f$index", "${row.label}, sin límite", included(row) == true)
+                }
+            } else PlanFeature("f$index", row.label, included(row) == true)
+        })
     return PlansInfo("plans-v1", currency, "$days días", listOf(
         plan("free", "Free", "0", false, "Para empezar a explorar.") { it.free },
         plan("pro", "Pro", amount, true, "Pago simulado de $days días, sin cargo real.") { it.pro }))

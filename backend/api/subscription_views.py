@@ -81,8 +81,9 @@ class PlansView(PrivateSubscriptionView):
     def get(self, request):
         from .payments import setup_status
         from .ai_allowance import limits
+        from .comparison_limit import daily_limit
         return Response({'simulated': True, 'amount': str(Decimal(settings.SIMULATED_PRO_PRICE)),
-                         'ai_limits': limits(),
+                         'ai_limits': limits(), 'free_daily_comparisons': daily_limit(),
                          'payment_provider': settings.PAYMENT_PROVIDER,
                          'payment': setup_status() if settings.PAYMENT_PROVIDER == 'mercadopago_test' else None,
                          'currency': settings.SIMULATED_PRO_CURRENCY, 'duration_days': settings.SIMULATED_PRO_DAYS,
