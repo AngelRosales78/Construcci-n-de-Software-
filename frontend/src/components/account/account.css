@@ -24,3 +24,19 @@
 .catalog-market summary { cursor: pointer; font-weight: 600; }
 .catalog-verification { border-left: 3px solid #75ff9e; padding: .5rem 1rem; margin: 1rem 0; }
 .catalog-verification h2 { font-size: 1.1rem; }
+.account-table .mobile-user-id { display:none; }
+@media(max-width:760px) {
+  .workspace-shell .workspace-content .account-page .account-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:end; gap:12px; padding:14px; }
+  .workspace-shell .workspace-content .account-page .account-filters label { width:auto; min-width:0; margin:0; gap:6px; }
+  .workspace-shell .workspace-content .account-page .account-filters label:first-child { grid-column:1/-1; }
+  .workspace-shell .workspace-content .catalog-admin-page .account-filters label:last-child { grid-column:1/-1; }
+  .workspace-shell .workspace-content .account-page .account-filters > button { grid-column:1/-1; width:100%; min-height:44px; margin:0; }
+  .workspace-shell .workspace-content .account-page .account-filters :is(input,select) { width:100%; min-width:0; min-height:44px; box-sizing:border-box; font-size:16px; }
+  .workspace-shell .workspace-content .account-actions { gap:10px; justify-content:space-between; margin-top:16px; }
+  .workspace-shell .workspace-content .account-actions button { min-height:44px; margin:0; }
+  .workspace-shell .workspace-content .account-table :is(select,button) { min-height:44px; }
+  .users-table :is(th,td):first-child { display:none; }
+  .workspace-shell .workspace-content .users-table :is(th,td):nth-child(2) { position:sticky; left:0; z-index:1; background:var(--paper-white); min-width:120px; max-width:150px; overflow-wrap:anywhere; box-shadow:1px 0 var(--rule); }
+  .workspace-shell .workspace-content .users-table thead th:nth-child(2) { background:var(--sage); }
+  .users-table .mobile-user-id { display:block; font-size:12px; color:var(--ink-soft); margin-top:4px; }
+}

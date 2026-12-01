@@ -1,0 +1,4 @@
+.table-viewport { min-width:0; max-width:100%; }
+.workspace-shell .workspace-content .table-scroll-hint { font:400 14px/1.5 var(--body-font); margin:8px 0; color:var(--ink-soft); }
+.table-viewport > [tabindex="0"]:focus-visible { outline:3px solid var(--oxide); outline-offset:3px; }
+.table-viewport .account-table { overscroll-behavior-x:contain; }
