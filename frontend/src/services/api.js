@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { clearSession } from './sessionStore';
+import { userDataBaseUrl } from './userDataRouting';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
@@ -12,6 +13,8 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
+    const userDataUrl = userDataBaseUrl(config.url, import.meta.env.VITE_USER_DATA_API_URL);
+    if (userDataUrl) config.baseURL = userDataUrl;
     const token = localStorage.getItem('access_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

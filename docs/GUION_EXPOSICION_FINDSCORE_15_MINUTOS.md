@@ -8,7 +8,7 @@ Diego Magallanes presenta la web y Angel Rosales la parte móvil. Propuesta de r
 
 **Arquitectura implementada:** web React organizada con MVVM, cliente Android Kotlin y API REST Django que accede a PostgreSQL, con servicios auxiliares y proveedores externos.
 
-**Diferencia que deben aclarar:** la diapositiva 4 del profesor dibuja Django para Administración y Spring Boot para los usuarios web y móvil, compartiendo base de datos. El checkout revisado no contiene ese backend Spring Boot. No afirmen que ya cumplen exactamente ese diagrama. Si el profesor lo exige, es una diferencia técnica pendiente; si el esquema es referencial, expliquen el diseño que sí implementaron. No cambien de arquitectura durante la exposición ni dibujen módulos inexistentes.
+**Actualización del 01/12/2026:** ya existe una primera etapa Spring Boot para catálogo y favoritos, con la misma PostgreSQL y autenticación compartida mediante Django. La conexión de Android y las demás funciones de usuario siguen pendientes. Expongan esa separación parcial con honestidad; no afirmen todavía que cumplen completamente el diagrama del profesor. Consulte [Migración Spring Boot](MIGRACION_SPRING_BOOT.md) para el recorrido nuevo y las pruebas realizadas.
 
 ## Minutos 0 a 5: contexto y presentación comercial
 
@@ -92,7 +92,7 @@ El jurado decide las preguntas. Prepárense para responder en unos veinte o trei
 | --- | --- | --- |
 | ¿Por qué alguien pagaría si puede usar Google u otra IA? | «Reunimos la ficha, las reglas de cálculo, las fechas y una conversación ligada a esos datos. Pro amplía las consultas y facilita comparar e informar dentro del mismo recorrido. El valor que proponemos es ese trabajo organizado». | Ficha, asistente y tarjetas Free/Pro. No prometas exclusividad de datos públicos. |
 | ¿Qué arquitectura implementaron? | «Cliente-servidor con API REST. MVVM en React, Django para validaciones y negocio y PostgreSQL para persistencia». | Seguir el recorrido de archivos del apartado 1 de la guía técnica. |
-| ¿Y Spring Boot, que aparece en el esquema del profesor? | «Ese esquema muestra una separación de backends que no está implementada en este checkout. Nuestra versión actual utiliza Django. Debemos distinguir el diseño solicitado del que efectivamente entregamos». | Arquitectura real y diagrama del profesor. Si es obligatorio, reconocer la diferencia pendiente. |
+| ¿Y Spring Boot, que aparece en el esquema del profesor? | «Iniciamos la migración con catálogo y favoritos nativos en Spring, compartiendo PostgreSQL y validando las sesiones con Django. El resto de funciones de usuario y la conexión móvil todavía están pendientes». | Mostrar `backend-spring`, la selección de servidor en la web y la matriz de funciones en la guía de migración. |
 | ¿La IA calcula el puntaje? | «El servidor calcula. El modelo explica evidencias seleccionadas y su texto se valida antes de mostrarlo». | `backend/api/views.py`, `assistant_prompts.py` y `assistant_chat.py`. La guía técnica enlaza las líneas. |
 | ¿Por qué faltan datos o no se puede comparar? | «Exigimos componentes y períodos compatibles. No inventamos un cero ni un promedio parcial para completar la pantalla». | `pillars.py` y `comparison_views.py`, con el aviso visible de la selección. |
 | ¿Cómo evitan abusos del plan Free? | «La API reserva el cupo por cuenta y día de Lima dentro de una transacción. El límite no depende del contador que muestra el navegador». | `ai_allowance.py`, método `reserve`. |
