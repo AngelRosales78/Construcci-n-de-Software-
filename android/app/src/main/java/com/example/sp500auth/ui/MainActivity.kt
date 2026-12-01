@@ -180,7 +180,7 @@ fun AppNavigation(sessionEvents: SessionEvents, push: PushRegistrar, target: Pus
         composable("admin/catalog/add") { com.example.sp500auth.ui.ops.AddCompanyScreen(navController) }
         composable("admin/monitoring") { com.example.sp500auth.ui.ops.MonitoringScreen(navController) }
         composable("compare?ticker={ticker}", arguments = listOf(androidx.navigation.navArgument("ticker") { defaultValue = "" })) { entry ->
-            com.example.sp500auth.ui.sprint3.ComparisonAccessGate(navController) {
+            com.example.sp500auth.ui.sprint3.ComparisonAccessGate(navController, allowFree = true) {
                 com.example.sp500auth.ui.compare.ComparisonScreen(navController, entry.arguments?.getString("ticker").orEmpty())
             }
         }

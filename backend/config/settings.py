@@ -138,6 +138,8 @@ DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@example.test'
 SIMULATED_PRO_PRICE = config('SIMULATED_PRO_PRICE', default='9.90')
 SIMULATED_PRO_CURRENCY = config('SIMULATED_PRO_CURRENCY', default='PEN')
 SIMULATED_PRO_DAYS = config('SIMULATED_PRO_DAYS', default=30, cast=int)
+# Comparaciones diarias del plan Free (Pro no tiene límite).
+FREE_DAILY_COMPARISONS = config('FREE_DAILY_COMPARISONS', default=3, cast=int)
 PAYMENT_PROVIDER = config('PAYMENT_PROVIDER', default='mercadopago_test')
 MERCADOPAGO_ACCESS_TOKEN = config('MERCADOPAGO_ACCESS_TOKEN', default='')
 MERCADOPAGO_LOCAL_CHECKOUT = config('MERCADOPAGO_LOCAL_CHECKOUT', default=False, cast=bool)

@@ -29,6 +29,8 @@ class SubscriptionView(APIView):
 
     def get(self, request):
         from .ai_allowance import allowance
-        response = Response(subscription(request.user) | {'ai_usage':allowance(request.user)})
+        from .comparison_limit import usage as comparison_usage
+        response = Response(subscription(request.user) | {'ai_usage': allowance(request.user),
+                                                           'comparison_usage': comparison_usage(request.user)})
         response['Cache-Control'] = 'private, no-store'
         return response

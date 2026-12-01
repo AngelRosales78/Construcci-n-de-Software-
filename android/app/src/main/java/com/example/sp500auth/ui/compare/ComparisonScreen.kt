@@ -41,6 +41,9 @@ internal fun slotColor(slot: CompanySlot) = if (slot == CompanySlot.A) CompareGr
 @Composable
 fun ComparisonScreen(nav: NavController, initialTicker: String = "", vm: ComparisonViewModel = hiltViewModel()) {
     LaunchedEffect(initialTicker) { vm.initialize(initialTicker) }
+    // Free plan: after each comparison the gate re-reads how many are left today (same back-stack entry).
+    val access: com.example.sp500auth.ui.sprint3.AccessViewModel = hiltViewModel()
+    LaunchedEffect(vm.result) { if (vm.result is Resource.Success || vm.result is Resource.Error) access.refreshQuietly() }
     val selection = vm.selection
     // The search box serves one slot at a time; it moves to B once A is chosen.
     var active by rememberSaveable { mutableStateOf(if (selection.a.isNotBlank() && selection.b.isBlank()) CompanySlot.B else CompanySlot.A) }

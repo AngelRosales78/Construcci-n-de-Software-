@@ -101,9 +101,10 @@ def _peer(ticker, start, end, sector='technology'):
             'receivables': 40}.items()})
 
 
-def test_candidates_need_pro_and_list_only_identical_periods(case):
+def test_candidates_are_free_and_list_only_identical_periods(case):
     client = case[0]
-    assert client.get(CANDIDATES, {'a': 'MSFT', 'fiscal_year': 2024}).status_code == 403
+    # Las sugerencias no gastan cupo y Free también las ve.
+    assert client.get(CANDIDATES, {'a': 'MSFT', 'fiscal_year': 2024}).status_code == 200
     pro(client)
     _peer('ORCL', date(2023, 7, 1), date(2024, 6, 30))
     _peer('AAPL', date(2023, 10, 1), date(2024, 9, 28))

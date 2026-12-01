@@ -57,8 +57,7 @@ class ComparisonView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if 'compare' not in subscription(request.user)['features']:
-            raise PermissionDenied('El comparador requiere un plan Pro activo. No se incluyen pagos en este sprint.')
+        # Pro compara sin límite; Free tiene un cupo diario (comparison_limit) que se gasta una vez por par.
         symbols = []
         for key in ('a', 'b'):
             ticker = request.query_params.get(key, '').strip().upper()
@@ -71,6 +70,8 @@ class ComparisonView(APIView):
         if not re.fullmatch(r'[0-9]{4}', year) or not 1900 <= int(year) <= timezone.localdate().year:
             raise ValidationError({'fiscal_year': 'Indique un año de cierre válido, sin fechas futuras.'})
         a, b = [CompanyPillarsView().for_year(ticker, year).data for ticker in symbols]
+        from .comparison_limit import consume
+        usage_state = consume(request.user, symbols[0], symbols[1], year)
         rows = comparison_rows(a, b)
         available = sum(row['status'] == 'available' for row in rows)
         response = Response({'schema_version': 'comparison-v1', 'fiscal_year': int(year),
@@ -79,7 +80,8 @@ class ComparisonView(APIView):
                                  'rounding': 'Notas HALF_UP a dos decimales; diferencia A menos B.',
                                  'meaning': 'Mayor nota según reglas académicas; no es una recomendación de inversión.'},
                              'status': 'available' if available == 5 else 'partial' if available else 'not_comparable',
-                             'reason': None if available == 5 else 'Revise las fechas y los indicadores disponibles de cada pilar.'})
+                             'reason': None if available == 5 else 'Revise las fechas y los indicadores disponibles de cada pilar.',
+                             'comparison_usage': usage_state})
         response['Cache-Control'] = 'private, no-store'
         return response
 
@@ -152,8 +154,7 @@ class CompareCandidatesView(APIView):
     permission_classes = (IsAuthenticated,)
 
     def get(self, request):
-        if 'compare' not in subscription(request.user)['features']:
-            raise PermissionDenied('El comparador requiere un plan Pro activo.')
+        # Las sugerencias no gastan cupo: Free también las ve para elegir qué comparar.
         year = request.query_params.get('fiscal_year', '')
         if not re.fullmatch(r'[0-9]{4}', year) or not 1900 <= int(year) <= timezone.localdate().year:
             raise ValidationError({'fiscal_year': 'Indique un año de cierre válido, sin fechas futuras.'})

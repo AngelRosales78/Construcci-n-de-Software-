@@ -6,6 +6,7 @@ financial platform fields while leveraging the robust built-in
 authentication backend.
 """
 from django.contrib.auth.models import AbstractUser
+from django.conf import settings
 from django.db import models
 import uuid
 from django.utils import timezone
@@ -512,3 +513,15 @@ class AnnualFinancialStatement(models.Model):
     def clean(self):
         from .annual_financials import validate_statement
         validate_statement(self)
+
+
+class ComparisonUsage(models.Model):
+    """Comparaciones consumidas por una cuenta Free en un día de Lima; cada par cuenta una vez."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='comparison_usage')
+    date = models.DateField()
+    pair = models.CharField(max_length=40)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'date', 'pair'], name='comparison_usage_unique_pair')]
+        indexes = [models.Index(fields=['user', 'date'], name='comparison_usage_user_day')]

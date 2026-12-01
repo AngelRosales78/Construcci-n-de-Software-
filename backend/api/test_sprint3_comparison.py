@@ -69,14 +69,16 @@ def test_invalid_selection_does_not_return_other_company_data(case, changes):
     assert query(case[0], **changes).status_code == 400
 
 
-def test_access_is_enforced_at_api_and_expiration_is_immediate(case):
+def test_access_is_enforced_at_api_and_expiration_is_immediate(case, settings):
+    # Sin Pro activo la cuenta es Free: con el cupo diario en 0 el servidor responde 429.
+    settings.FREE_DAILY_COMPARISONS = 0
     client, plan = case
     assert query(APIClient()).status_code == 401
     for field, value in [('active', False), ('active', True), ('plan', 'free')]:
         setattr(plan, field, value); plan.save()
-        assert query(client).status_code == (200 if field == 'active' and value else 403)
+        assert query(client).status_code == (200 if field == 'active' and value else 429)
     plan.plan = 'pro'; plan.active = True; plan.expires_at = timezone.now()-timedelta(seconds=1); plan.save()
-    assert query(client).status_code == 403
+    assert query(client).status_code == 429
 
 
 def test_unknown_company_is_not_replaced(case):

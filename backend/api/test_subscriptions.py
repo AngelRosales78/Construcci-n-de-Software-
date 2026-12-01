@@ -90,7 +90,7 @@ def test_cancellation_preserves_term_is_idempotent_and_expires(account):
     assert after.expires_at == before.expires_at and not after.auto_renew
     with patch('api.access_views.timezone.now', return_value=before.expires_at + timedelta(seconds=1)):
         assert client.get(ROOT).data['effective_plan'] == 'free'
-        assert client.get('/api/v1/compare/?a=MSFT&b=META&fiscal_year=2024').status_code == 403
+        assert client.get(ROOT).data['comparison_usage']['plan'] == 'free'
     assert client.post(ROOT + 'cancel/', {'expires_at': '2099-01-01'}, format='json').status_code == 400
 
 
@@ -211,4 +211,4 @@ def test_complete_subscription_flow_and_actual_smtp_transport(account, django_ca
     assert client.post(ROOT+'cancel/', {}, format='json').data['features'] == ['compare']
     with patch('api.access_views.timezone.now', return_value=record.ends_at + timedelta(seconds=1)):
         assert client.get(ROOT).data['effective_plan'] == 'free'
-        assert client.get('/api/v1/compare/?a=MSFT&b=META&fiscal_year=2024').status_code == 403
+        assert client.get(ROOT).data['comparison_usage']['plan'] == 'free'

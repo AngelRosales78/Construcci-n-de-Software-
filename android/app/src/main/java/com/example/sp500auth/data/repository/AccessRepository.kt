@@ -13,7 +13,23 @@ data class AccessInfo(val schema_version: String? = null, val owner_id: String? 
     val grant_origin: String? = null, val period_start: String? = null, val period_end: String? = null,
     val auto_renew: Boolean? = null, val cancelled_at: String? = null, val price: String? = null, val currency: String? = null,
     // Shared server: end of the paid period.
-    val expires_at: String? = null)
+    val expires_at: String? = null,
+    // Free plan: comparisons left today (limit and remaining are null with Pro).
+    val comparison_usage: ComparisonUsage? = null)
+data class ComparisonUsage(val plan: String? = null, val limit: Int? = null, val used: Int? = null,
+    val remaining: Int? = null, val resets_at: String? = null)
+/** A Free account may compare a few pairs a day; the server counts them. */
+fun freeComparisons(info: AccessInfo): ComparisonUsage? = info.comparison_usage?.takeIf {
+    accessFresh(info) && !canCompare(info) && it.plan == "free" && it.limit != null && it.remaining != null }
+fun freeComparisonsText(usage: ComparisonUsage): String {
+    val limit = usage.limit ?: 0; val left = (usage.remaining ?: 0).coerceIn(0, limit)
+    return when {
+        limit == 0 -> "El plan Free no incluye comparaciones."
+        left == 0 -> "Usaste tus $limit comparaciones gratuitas de hoy. Se renuevan a medianoche."
+        left == 1 -> "Plan Free: te queda 1 de $limit comparaciones hoy."
+        else -> "Plan Free: te quedan $left de $limit comparaciones hoy."
+    }
+}
 fun accessFresh(info: AccessInfo): Boolean = try { Instant.parse(info.valid_until).isAfter(Instant.now()) } catch (_: Exception) { false }
 fun canCompare(info: AccessInfo) = accessFresh(info) && info.plan == "pro" && info.active == true && "compare" in info.features.orEmpty()
 interface AccessApi { @GET("user/subscription/") suspend fun get(@Header("Authorization") token: String, @Tag account: AccountBinding): Response<AccessInfo> }

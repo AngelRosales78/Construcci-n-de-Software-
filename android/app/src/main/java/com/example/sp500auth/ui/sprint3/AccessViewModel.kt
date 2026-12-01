@@ -17,4 +17,11 @@ import javax.inject.Inject
         job?.cancel(); owner = source.owner(); val requested = owner; result = Resource.Loading()
         job = viewModelScope.launch { val value = source.load(); coroutineContext.ensureActive(); result = if (requested == source.owner()) value else Resource.Empty() }
     }
+    /** Re-reads the plan without showing a loading state, so the screen it guards stays on screen. */
+    fun refreshQuietly() {
+        if (result !is Resource.Success) return load()
+        job?.cancel(); val requested = source.owner()
+        job = viewModelScope.launch { val value = source.load(); coroutineContext.ensureActive()
+            if (requested == source.owner() && value is Resource.Success) result = value }
+    }
 }
