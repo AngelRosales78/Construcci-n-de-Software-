@@ -50,7 +50,7 @@ Para la exposición basta con abrir cada sección y explicar su función. Conser
 
 ## Comprobaciones hechas en casa: 30 de noviembre de 2026
 
-- Interfaz: 199 pruebas automatizadas correctas y compilación de producción correcta, incluida la revisión posterior del recorrido Free y Pro.
+- Interfaz: 200 pruebas automatizadas correctas y compilación de producción correcta, incluida la revisión posterior del recorrido Free y Pro.
 - Reportes y recuperación: 19 pruebas correctas en una base aislada, incluidas integridad, acceso privado e informe comparativo.
 - Navegador: tarjetas de Microsoft con cifras de la base local, conversación sobre información faltante y acceso desde ella a Lectura rápida; panel de Administración en Chrome.
 - Exportación local de Microsoft completada y PDF descargado. El iniciador recupera el procesador de reportes y reutiliza el proceso al ejecutarlo otra vez.
